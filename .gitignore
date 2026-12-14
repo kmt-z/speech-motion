@@ -1,0 +1,24 @@
+# 環境変数・機密情報
+.env
+.env.*
+!.env.example
+
+# フロントエンド
+node_modules/
+dist/
+.vite/
+
+# バックエンド
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# テスト・ログ
+.pytest_cache/
+coverage/
+*.log
+
+# OS関連
+.DS_Store
+Thumbs.db
