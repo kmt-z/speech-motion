@@ -20,10 +20,12 @@
 
 ## 技術スタック（暫定）
 - Frontend: React / TypeScript / Vite
-- Backend: Python / FastAPI
+- Backend: Node.js / Express / TypeScript
 - Animation: Framer Motion
 - Communication: WebSocket
-- AI: 未定
+- AI: Gemini API
+- Diagram: React Flow / Dagre
+- Speech Recognition: Web Speech API
 - Database: 未定
 
 ## ディレクトリ構成（予定）
