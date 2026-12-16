@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { createVolumeAverage } from '../volume'
+import { useEffect, useRef, useState } from 'react'
 
 type Status = 'idle' | 'requesting' | 'active' | 'error'
 
@@ -35,7 +36,7 @@ function errorMessage(error: unknown) {
 }
 
 // メーター表示用の暫定倍率。声量の判定には使用しない。
-const displayGain = 5
+const displayGain = 2
 
 function relativeLevel(samples: Float32Array) {
   let sum = 0
@@ -47,6 +48,7 @@ function relativeLevel(samples: Float32Array) {
 export function useMicrophone() {
   const current = useRef<Session | null>(null)
   const [status, setStatus] = useState<Status>('idle')
+  const [averageVolume, setAverageVolume] = useState(0)
   const [volume, setVolume] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
@@ -59,6 +61,7 @@ export function useMicrophone() {
     if (current.current) release(current.current)
     current.current = null
     setVolume(0)
+    setAverageVolume(0)
     setStatus('idle')
     setError(null)
   }
@@ -106,13 +109,16 @@ export function useMicrophone() {
       session.analyser = analyser
       source.connect(analyser)
       const samples = new Float32Array(analyser.fftSize)
+      const average = createVolumeAverage()
       let lastUpdate = -Infinity
 
       function measure(time: number) {
         if (current.current !== session) return
         if (time - lastUpdate >= 1000 / 30) {
           analyser.getFloatTimeDomainData(samples)
-          setVolume(relativeLevel(samples))
+          const level = relativeLevel(samples)
+          setVolume(level)
+          setAverageVolume(average(time, level))
           lastUpdate = time
         }
         session.frame = requestAnimationFrame(measure)
@@ -125,5 +131,5 @@ export function useMicrophone() {
     }
   }
 
-  return { status, volume, error, startMicrophone, stopMicrophone }
+  return { status, volume, averageVolume, error, startMicrophone, stopMicrophone }
 }
