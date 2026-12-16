@@ -3,6 +3,7 @@ import { useMicrophone } from './hooks/useMicrophone'
 import { useSilence } from './hooks/useSilence'
 import { useJapanesePack, useSpeechRecognition } from './hooks/useSpeechRecognition'
 import { useSpeechSpeed } from './hooks/useSpeechSpeed'
+import { classifyVolume } from './volume'
 import './App.css'
 
 const packLabels = {
@@ -15,7 +16,13 @@ const packLabels = {
   ready: '準備完了',
 }
 
-function Transcript({ speaking, paused }: { speaking: boolean; paused: boolean }) {
+type TranscriptProps = {
+  speaking: boolean
+  paused: boolean
+  volumeAdvice: string
+}
+
+function Transcript({ speaking, paused, volumeAdvice }: TranscriptProps) {
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
   const captions = useRef<HTMLDivElement>(null)
@@ -32,11 +39,9 @@ function Transcript({ speaking, paused }: { speaking: boolean; paused: boolean }
         <span className="interim">{interim}</span>
         {!confirmed && !interim && '話してみてください'}
       </div>
+      {(volumeAdvice || speed) && <p><strong>{volumeAdvice || speed?.advice}</strong></p>}
       {speed ? (
-        <>
-          <p><strong>{speed.advice}</strong></p>
-          <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
-        </>
+        <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
       ) : (
         <p>{paused ? '話速：一時停止中' : '話速：測定中'}</p>
       )}
@@ -53,16 +58,22 @@ const labels = {
 }
 
 function App() {
-  const { status, volume, error, startMicrophone, stopMicrophone } = useMicrophone()
+  const { status, volume, averageVolume, error, startMicrophone, stopMicrophone } = useMicrophone()
   const silence = useSilence(status === 'active', volume)
   const { pack, detail, install, retry } = useJapanesePack()
+  const feedback = silence.state === '音声入力あり' ? classifyVolume(averageVolume) : null
+  const volumeAdvice = feedback?.advice ?? ''
   const canStop = status === 'requesting' || status === 'active'
 
   return (
     <main className="mic-test" lang="ja">
       <section className="speech" aria-label="日本語音声認識">
         {pack === 'ready' && status === 'active' ? (
-          <Transcript speaking={silence.state === '音声入力あり'} paused={silence.state === '長時間の沈黙'} />
+          <Transcript
+            speaking={silence.state === '音声入力あり'}
+            paused={silence.state === '長時間の沈黙'}
+            volumeAdvice={volumeAdvice}
+          />
         ) : (
           <>
             <p className="caption">ここに字幕が表示されます</p>
@@ -90,6 +101,8 @@ function App() {
       <p role="status">{`マイクの状態：${labels[status]}`}</p>
       <label htmlFor="level">{`入力レベル（相対値）：${volume} / 100`}</label>
       <meter id="level" min="0" max="100" value={volume} />
+      <p>{`声量（0.5秒平均）：${feedback?.label ?? '—'}`}</p>
+      {pack !== 'ready' && volumeAdvice && <p>{volumeAdvice}</p>}
       <p>{`沈黙状態：${silence.state}`}</p>
       <p>{`沈黙時間：${silence.seconds.toFixed(1)}秒`}</p>
       <p>日本語の音声認識は端末内で行います。音声は外部に送信しません。</p>

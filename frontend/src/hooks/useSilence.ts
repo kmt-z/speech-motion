@@ -1,7 +1,7 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { quietLevel } from '../volume'
+import { useEffect, useState } from 'react'
 
 // 実機で調整する暫定値。時間は秒単位。
-const quietLevel = 5
 const silenceSeconds = 1
 const longSilenceSeconds = 3
 
