@@ -1,4 +1,4 @@
-﻿.mic-test {
+.mic-test {
   display: grid;
   justify-items: center;
   gap: 1rem;
@@ -14,4 +14,33 @@
   font: inherit;
   padding: 0.4rem 0.8rem;
   margin: 0.25rem;
+}
+
+.speech {
+  width: min(100%, 54rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.speech p + p {
+  margin-top: 0.5rem;
+}
+
+.speech .caption {
+  height: 4.35em;
+  overflow-y: auto;
+  align-content: safe center;
+  color: var(--text-h);
+  font-size: 2rem;
+  line-height: 1.45;
+}
+
+.caption .interim {
+  color: var(--text);
+}
+
+.mic-test h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: normal;
 }

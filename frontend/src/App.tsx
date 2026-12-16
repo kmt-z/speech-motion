@@ -1,6 +1,39 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useMicrophone } from './hooks/useMicrophone'
 import { useSilence } from './hooks/useSilence'
+import { useJapanesePack, useSpeechRecognition } from './hooks/useSpeechRecognition'
 import './App.css'
+
+const packLabels = {
+  checking: '日本語パックを確認中',
+  missing: '日本語パックが必要です。ダウンロードにはインターネット接続が必要です。',
+  installing: '日本語パックを導入中',
+  unsupported: 'この環境では日本語の端末内認識を利用できません。',
+  failed: '日本語パックの状態を確認できませんでした。',
+  installFailed: '日本語パックを導入できませんでした。接続を確認し、再確認してください。',
+  ready: '準備完了',
+}
+
+function Transcript() {
+  const { status, confirmed, interim } = useSpeechRecognition()
+  const captions = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const box = captions.current
+    if (box) box.scrollTop = box.scrollHeight
+  }, [confirmed, interim])
+
+  return (
+    <>
+      <div className="caption" ref={captions} aria-label="リアルタイム字幕">
+        <span>{confirmed}</span>
+        <span className="interim">{interim}</span>
+        {!confirmed && !interim && '話してみてください'}
+      </div>
+      <p role="status">{`音声認識：${status}`}</p>
+    </>
+  )
+}
 
 const labels = {
   idle: '停止中',
@@ -12,16 +45,28 @@ const labels = {
 function App() {
   const { status, volume, error, startMicrophone, stopMicrophone } = useMicrophone()
   const silence = useSilence(status === 'active', volume)
+  const { pack, detail, install, retry } = useJapanesePack()
   const canStop = status === 'requesting' || status === 'active'
 
   return (
     <main className="mic-test" lang="ja">
-      <h1>マイク入力テスト</h1>
-      <p role="status">{`マイクの状態：${labels[status]}`}</p>
-      <label htmlFor="level">{`入力レベル（相対値）：${volume} / 100`}</label>
-      <meter id="level" min="0" max="100" value={volume} />
-      <p>{`沈黙状態：${silence.state}`}</p>
-      <p>{`沈黙時間：${silence.seconds.toFixed(1)}秒`}</p>
+      <section className="speech" aria-label="日本語音声認識">
+        {pack === 'ready' && status === 'active' ? (
+          <Transcript />
+        ) : (
+          <>
+            <p className="caption">ここに字幕が表示されます</p>
+            <p role="status">{`音声認識：${packLabels[pack]}`}</p>
+          </>
+        )}
+        {pack === 'missing' && (
+          <button type="button" onClick={install}>日本語パックをダウンロード</button>
+        )}
+        {detail && <p role="alert">{detail}</p>}
+        {(pack === 'failed' || pack === 'installFailed') && (
+          <button type="button" onClick={retry}>再確認</button>
+        )}
+      </section>
       <div>
         <button type="button" disabled={canStop} onClick={startMicrophone}>
           マイク開始
@@ -31,6 +76,13 @@ function App() {
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
+      <h1>マイク入力テスト</h1>
+      <p role="status">{`マイクの状態：${labels[status]}`}</p>
+      <label htmlFor="level">{`入力レベル（相対値）：${volume} / 100`}</label>
+      <meter id="level" min="0" max="100" value={volume} />
+      <p>{`沈黙状態：${silence.state}`}</p>
+      <p>{`沈黙時間：${silence.seconds.toFixed(1)}秒`}</p>
+      <p>日本語の音声認識は端末内で行います。音声は外部に送信しません。</p>
     </main>
   )
 }
