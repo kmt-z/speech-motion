@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useMicrophone } from './hooks/useMicrophone'
 import { useSilence } from './hooks/useSilence'
 import { useJapanesePack, useSpeechRecognition } from './hooks/useSpeechRecognition'
+import { useSpeechSpeed } from './hooks/useSpeechSpeed'
 import './App.css'
 
 const packLabels = {
@@ -14,8 +15,9 @@ const packLabels = {
   ready: '準備完了',
 }
 
-function Transcript() {
+function Transcript({ speaking, paused }: { speaking: boolean; paused: boolean }) {
   const { status, confirmed, interim } = useSpeechRecognition()
+  const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
   const captions = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -30,6 +32,14 @@ function Transcript() {
         <span className="interim">{interim}</span>
         {!confirmed && !interim && '話してみてください'}
       </div>
+      {speed ? (
+        <>
+          <p><strong>{speed.advice}</strong></p>
+          <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
+        </>
+      ) : (
+        <p>{paused ? '話速：一時停止中' : '話速：測定中'}</p>
+      )}
       <p role="status">{`音声認識：${status}`}</p>
     </>
   )
@@ -52,7 +62,7 @@ function App() {
     <main className="mic-test" lang="ja">
       <section className="speech" aria-label="日本語音声認識">
         {pack === 'ready' && status === 'active' ? (
-          <Transcript />
+          <Transcript speaking={silence.state === '音声入力あり'} paused={silence.state === '長時間の沈黙'} />
         ) : (
           <>
             <p className="caption">ここに字幕が表示されます</p>
