@@ -30,7 +30,7 @@ function Transcript({ speaking, paused, volumeAdvice, scale }: TranscriptProps) 
 
   return (
     <>
-      <AnimatedCaption confirmed={confirmed} interim={interim} scale={scale} />
+      <AnimatedCaption confirmed={confirmed} interim={interim} scale={scale} speedLabel={speed?.label} />
       {(volumeAdvice || speed) && <p><strong>{volumeAdvice || speed?.advice}</strong></p>}
       {speed ? (
         <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>

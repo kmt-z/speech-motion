@@ -138,3 +138,160 @@
   display: inline-block;
   white-space: nowrap;
 }
+
+/* 声量による回転と振動は外側、話速による変形は内側で行う。 */
+.speed-glyph {
+  position: relative;
+  display: inline-block;
+  transition: transform 220ms ease-out, filter 220ms ease-out,
+    scale 650ms ease-in-out, margin-inline 650ms ease-in-out;
+}
+
+.speed-lines {
+  display: none;
+  position: absolute;
+  width: 0.94em;
+  right: -0.52em;
+  top: 24%;
+  pointer-events: none;
+  stroke-linecap: round;
+}
+
+.caption-letter:has(.speed-lines) {
+  position: relative;
+}
+
+.caption[data-pace^="fast"] > div > span:last-child .speed-glyph {
+  transform: skewX(-13deg);
+}
+
+.caption[data-pace="fastest"] > div > span:last-child .speed-glyph {
+  transform: skewX(-21deg) scaleX(0.8);
+  filter: drop-shadow(0.09em 0 #32daff99) drop-shadow(0.17em 0 #279cff55);
+}
+
+.caption[data-pace^="fast"] > div > span:last-child .speed-lines {
+  display: block;
+  animation: speed-streak 480ms ease-out infinite alternate;
+}
+
+.caption[data-pace="fast"] .speed-extra {
+  display: none;
+}
+
+.caption[data-pace="fastest"] .speed-lines {
+  animation-duration: 260ms;
+  width: 1.12em;
+}
+
+/* 横に伸ばした幅の半分ずつを左右に確保する。 */
+.caption[data-pace="slow"] > div > span:last-child .speed-glyph {
+  scale: 1.2 1;
+  margin-inline: 0.1em;
+}
+
+.caption[data-pace="slowest"] > div > span:last-child .speed-glyph {
+  scale: 1.5 1;
+  margin-inline: 0.25em;
+}
+
+.caption-stage {
+  --turtle-size: clamp(32px, 6svh, 54px);
+}
+
+.caption[data-pace^="fast"],
+.caption[data-pace="slowest"] {
+  padding-bottom: calc(var(--turtle-size) + 20px);
+}
+
+.cheetah-track,
+.turtle-track {
+  position: absolute;
+  inset: auto calc(var(--turtle-size) + 16px) 8px 12px;
+  font-size: var(--turtle-size);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.turtle-track span {
+  display: inline-block;
+}
+
+@keyframes speed-streak {
+  from { transform: translateX(0.09em); }
+  to { transform: translateX(-0.11em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speed-glyph { transition: none; }
+  .caption[data-pace^="fast"] > div > span:last-child .speed-lines { animation: none; }
+}
+
+.cheetah {
+  display: inline-block;
+  position: relative;
+}
+
+.cheetah-wind {
+  position: absolute;
+  left: 105%;
+  top: 20%;
+  font-size: 0.55em;
+}
+
+.cheetah.sprint {
+  text-shadow: 0.32em 0 #34ceff77, 0.64em 0 #34ceff40;
+}
+
+.cheetah.sprint::after {
+  content: "";
+  position: absolute;
+  left: 85%;
+  top: 55%;
+  width: 1.8em;
+  height: 0.05em;
+  background: #34ceff;
+  box-shadow: 0.4em -0.15em #34ceff, -0.1em 0.14em #ffcd37;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .speed-glyph[data-dash="fast"] {
+    animation: glyph-slide 220ms ease-out;
+  }
+
+  .speed-glyph[data-dash="fastest"] {
+    animation: glyph-dash 175ms ease-out;
+  }
+
+  .cheetah {
+    animation: running-step 300ms ease-in-out infinite alternate;
+  }
+
+  .cheetah.sprint {
+    animation: running-step 130ms ease-in-out infinite alternate,
+      sprint-launch 1.47s ease-in-out infinite;
+  }
+}
+
+@keyframes glyph-slide {
+  from { translate: 0.85em 0; opacity: 0.25; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes glyph-dash {
+  0% { translate: 1.4em 0; scale: 1.55 0.88; opacity: 0.2; }
+  70% { translate: -0.05em 0; scale: 0.89 1.04; opacity: 1; }
+  100% { translate: 0 0; scale: 1; }
+}
+
+@keyframes running-step {
+  from { translate: 0 0; rotate: -3deg; }
+  to { translate: 0 -0.12em; rotate: 3deg; }
+}
+
+@keyframes sprint-launch {
+  0%, 75%, 100% { scale: 1; }
+  17% { scale: 0.88 0.8; }
+  28% { scale: 1.36 0.9; }
+}

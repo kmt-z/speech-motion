@@ -1,9 +1,12 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { FastEffect } from './FastEffect'
+import { SlowEffect } from './SlowEffect'
+import { SpeedLines } from './SpeedDrop'
 import { LoudEffect } from './LoudEffect'
 import { emptyCaption, updateCaption, volumeEmoji, type Caption } from './captionScale'
 
-type Props = { confirmed: string; interim: string; scale: number | null }
+type Props = { confirmed: string; interim: string; scale: number | null; speedLabel?: string }
 
 const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 
@@ -53,9 +56,10 @@ function withMark(chars: ReactElement[], emoji: ReturnType<typeof volumeEmoji>, 
 const FixedText = memo(function FixedText({ parts }: { parts: Caption['fixed'] }) {
   return parts.map((part, index) => {
     const emoji = volumeEmoji(part.scale, parts[index - 1]?.scale)
-    const chars = letters(part.text).map((letter, i) => (
+    const chars = letters(part.text).map((letter, i, group) => (
       <span key={i} className="caption-letter" style={{ rotate: `${tilt(part.scale)}deg` }}>
-        {letter}
+        {index === parts.length - 1 && i === group.length - 1 && <SpeedLines />}
+        <span className="speed-glyph">{letter}</span>
       </span>
     ))
     return (
@@ -66,7 +70,12 @@ const FixedText = memo(function FixedText({ parts }: { parts: Caption['fixed'] }
   })
 })
 
-export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interim, scale }: Props) {
+export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interim, scale, speedLabel }: Props) {
+  const pace = speedLabel === 'かなり速い' ? 'fastest'
+    : speedLabel === 'やや速い' ? 'fast'
+    : speedLabel === 'やや遅い' ? 'slow'
+    : speedLabel === 'かなり遅い' ? 'slowest' : undefined
+  const fast = pace === 'fast' || pace === 'fastest'
   const box = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const content = useRef<HTMLDivElement>(null)
@@ -88,12 +97,12 @@ export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interi
     const observer = new ResizeObserver(follow)
     observer.observe(content.current)
     return () => observer.disconnect()
-  }, [confirmed, interim])
+  }, [confirmed, interim, pace])
 
   return (
     <div className="caption-stage">
       <LoudEffect scale={scale} />
-      <div className="caption" ref={box} aria-label="リアルタイム字幕">
+      <div className="caption" data-pace={pace} ref={box} aria-label="リアルタイム字幕">
         <div ref={content}>
           <FixedText parts={caption.fixed} />
           {caption.pending.map((part, index) => {
@@ -109,11 +118,11 @@ export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interi
                 animate={{ fontSize: `${size}em` }}
                 transition={{ duration: reduced ? 0 : 0.14 }}
               >
-                {withMark(letters(part.text).map((letter, i) => (
+                {withMark(letters(part.text).map((letter, i, group) => (
                   <motion.span
                     key={i + letter}
                     className="caption-letter"
-                    initial={reduced ? false : {
+                    initial={reduced || (fast && live) ? false : {
                       scale: size < 1 ? 1.24 : 0.35,
                       rotate: size > 1 ? 9 : -5,
                     }}
@@ -131,7 +140,10 @@ export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interi
                           : { duration: 0.08 },
                       }
                     }
-                  >{letter}</motion.span>
+                  >
+                    {live && i === group.length - 1 && <SpeedLines />}
+                    <span className="speed-glyph" data-dash={live && fast ? pace : undefined}>{letter}</span>
+                  </motion.span>
                 )), emoji, false)}
               </motion.span>
             )
@@ -139,6 +151,10 @@ export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interi
           {!confirmed && !interim && '話してみてください'}
         </div>
       </div>
+      <AnimatePresence>
+        {pace === 'slowest' && (confirmed || interim) && <SlowEffect key="slow" />}
+        {fast && (confirmed || interim) && <FastEffect key="fast" sprint={pace === 'fastest'} />}
+      </AnimatePresence>
     </div>
   )
 })
