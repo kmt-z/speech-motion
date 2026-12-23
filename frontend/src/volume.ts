@@ -3,10 +3,10 @@ export const quietLevel = 2
 
 export function classifyVolume(level: number) {
   if (level < quietLevel) return null
-  if (level < 10) return { label: 'かなり小さい', advice: 'もう少し声を出してみよう' }
-  if (level < 25) return { label: 'やや小さい', advice: '少し声を大きくしてみよう' }
-  if (level < 60) return { label: '目安の範囲内', advice: '' }
-  if (level < 80) return { label: 'やや大きい', advice: '少し声を抑えてみよう' }
+  if (level < 5) return { label: 'かなり小さい', advice: 'もう少し声を出してみよう' }
+  if (level < 10) return { label: 'やや小さい', advice: '少し声を大きくしてみよう' }
+  if (level < 40) return { label: '目安の範囲内', advice: '' }
+  if (level < 60) return { label: 'やや大きい', advice: '少し声を抑えてみよう' }
   return { label: 'かなり大きい', advice: '力を抜いて声を抑えてみよう' }
 }
 

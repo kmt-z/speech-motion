@@ -27,20 +27,353 @@
 }
 
 .speech .caption {
-  height: 4.35em;
+  box-sizing: border-box;
+  height: 60svh;
+  min-height: 3.6em;
+  padding: 0.24em 0.32em;
+  overflow-x: hidden;
   overflow-y: auto;
   align-content: safe center;
-  color: var(--text-h);
-  font-size: 2rem;
-  line-height: 1.45;
+  color: white;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-size: clamp(32px, min(7.5vw, 10svh), 80px);
+  font-weight: 900;
+  line-height: 1.34;
 }
 
-.caption .interim {
-  color: var(--text);
+.caption-letter {
+  display: inline-block;
+  white-space: pre;
+  padding-inline: 0.035em;
+  color: #000;
+  -webkit-text-stroke: 0.15em #fff;
+  paint-order: stroke fill;
+  text-shadow: 0.045em 0.095em 0 var(--caption-shadow, #61d5ff);
+  transform-origin: 50% 65%;
+}
+
+/* 絵文字の濃さは保ち、文字・縁取り・影だけをまとめて薄くする。 */
+[data-scale="0.5"] .caption-letter {
+  color: #fff;
+  -webkit-text-stroke-color: #a2a8b1;
+  --caption-shadow: #828a96;
+  opacity: 0.1;
+}
+
+[data-scale="0.75"] .caption-letter {
+  color: #666;
+  opacity: 0.55;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+[data-scale="1"] .caption-letter {
+  color: #fff;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+[data-scale="1.5"] .caption-letter {
+  color: #ffed23;
+  -webkit-text-stroke-color: #4a2105;
+  --caption-shadow: #ff8500;
+}
+
+[data-scale="2"] .caption-letter {
+  color: #ff3844;
+  -webkit-text-stroke-color: #580519;
+  --caption-shadow: #ffdc21;
 }
 
 .mic-test h1 {
   margin: 0;
   font-size: 1.2rem;
   letter-spacing: normal;
+}
+
+.speech p.caption,
+.speech div.caption > div:not(:has(.caption-letter)) {
+  color: #fff;
+  -webkit-text-stroke: 0.12em #192b49;
+  paint-order: stroke fill;
+  text-shadow: 0.045em 0.095em 0 #61d5ff;
+}
+
+/* 最大倍率の文字も収め、スクロールバーの出入りによる改行を防ぐ。 */
+.speech div.caption {
+  scrollbar-gutter: stable both-edges;
+  overflow-anchor: none;
+}
+
+.caption-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.loud-effect {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.loud-effect > div {
+  position: absolute;
+  inset: 0;
+}
+
+.caption-mark {
+  display: inline-block;
+  vertical-align: middle;
+  font: clamp(22px, 0.72em, 88px)/1 "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  margin-inline: 0.08em;
+  transform-origin: bottom center;
+}
+
+.caption-ending {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* 声量による回転と振動は外側、話速による変形は内側で行う。 */
+.speed-glyph {
+  position: relative;
+  display: inline-block;
+  transition: transform 220ms ease-out, filter 220ms ease-out,
+    scale 650ms ease-in-out, margin-inline 650ms ease-in-out;
+}
+
+.speed-lines {
+  display: none;
+  position: absolute;
+  width: 0.94em;
+  right: -0.52em;
+  top: 24%;
+  pointer-events: none;
+  stroke-linecap: round;
+}
+
+.caption-letter:has(.speed-lines) {
+  position: relative;
+}
+
+.caption[data-pace^="fast"] > div > span:last-child .speed-glyph {
+  transform: skewX(-13deg);
+}
+
+.caption[data-pace="fastest"] > div > span:last-child .speed-glyph {
+  transform: skewX(-21deg) scaleX(0.8);
+  filter: drop-shadow(0.09em 0 #32daff99) drop-shadow(0.17em 0 #279cff55);
+}
+
+.caption[data-pace^="fast"] > div > span:last-child .speed-lines {
+  display: block;
+  animation: speed-streak 480ms ease-out infinite alternate;
+}
+
+.caption[data-pace="fast"] .speed-extra {
+  display: none;
+}
+
+.caption[data-pace="fastest"] .speed-lines {
+  animation-duration: 260ms;
+  width: 1.12em;
+}
+
+/* 横に伸ばした幅の半分ずつを左右に確保する。 */
+.caption[data-pace="slow"] > div > span:last-child .speed-glyph {
+  scale: 1.2 1;
+  margin-inline: 0.1em;
+}
+
+.caption[data-pace="slowest"] > div > span:last-child .speed-glyph {
+  scale: 1.5 1;
+  margin-inline: 0.25em;
+}
+
+.caption-stage {
+  --turtle-size: clamp(32px, 6svh, 54px);
+}
+
+.caption[data-pace^="fast"],
+.caption[data-pace="slowest"] {
+  padding-bottom: calc(var(--turtle-size) + 20px);
+}
+
+.cheetah-track,
+.turtle-track {
+  position: absolute;
+  inset: auto calc(var(--turtle-size) + 16px) 8px 12px;
+  font-size: var(--turtle-size);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.turtle-track span {
+  display: inline-block;
+}
+
+@keyframes speed-streak {
+  from { transform: translateX(0.09em); }
+  to { transform: translateX(-0.11em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speed-glyph { transition: none; }
+  .caption[data-pace^="fast"] > div > span:last-child .speed-lines { animation: none; }
+}
+
+.cheetah {
+  display: inline-block;
+  position: relative;
+}
+
+.cheetah-wind {
+  position: absolute;
+  left: 105%;
+  top: 20%;
+  font-size: 0.55em;
+}
+
+.cheetah.sprint {
+  text-shadow: 0.32em 0 #34ceff77, 0.64em 0 #34ceff40;
+}
+
+.cheetah.sprint::after {
+  content: "";
+  position: absolute;
+  left: 85%;
+  top: 55%;
+  width: 1.8em;
+  height: 0.05em;
+  background: #34ceff;
+  box-shadow: 0.4em -0.15em #34ceff, -0.1em 0.14em #ffcd37;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .speed-glyph[data-dash="fast"] {
+    animation: glyph-slide 220ms ease-out;
+  }
+
+  .speed-glyph[data-dash="fastest"] {
+    animation: glyph-dash 175ms ease-out;
+  }
+
+  .cheetah {
+    animation: running-step 300ms ease-in-out infinite alternate;
+  }
+
+  .cheetah.sprint {
+    animation: running-step 130ms ease-in-out infinite alternate,
+      sprint-launch 1.47s ease-in-out infinite;
+  }
+}
+
+@keyframes glyph-slide {
+  from { translate: 0.85em 0; opacity: 0.25; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes glyph-dash {
+  0% { translate: 1.4em 0; scale: 1.55 0.88; opacity: 0.2; }
+  70% { translate: -0.05em 0; scale: 0.89 1.04; opacity: 1; }
+  100% { translate: 0 0; scale: 1; }
+}
+
+@keyframes running-step {
+  from { translate: 0 0; rotate: -3deg; }
+  to { translate: 0 -0.12em; rotate: 3deg; }
+}
+
+@keyframes sprint-launch {
+  0%, 75%, 100% { scale: 1; }
+  17% { scale: 0.88 0.8; }
+  28% { scale: 1.36 0.9; }
+}
+
+/* 霜の色は字幕だけに重ね、声量ごとの元の配色を保持する。 */
+.caption-stage[data-ice] .caption-letter {
+  color: #b4eeff;
+  -webkit-text-stroke: 0.09em #22668e;
+  text-shadow: 0.03em 0.06em 0 #75d7ff;
+  transition: color 1.6s, -webkit-text-stroke-color 1.6s, text-shadow 1.6s;
+}
+
+.caption-stage:is([data-ice="frozen"], [data-ice="snow"]) .caption-letter {
+  color: #eaffff;
+  opacity: 1;
+  text-shadow: 0 0.045em #82e4fc, 0 0.085em #358bbf;
+  transition: color 0.4s, opacity 0.4s;
+}
+
+.caption-stage:is([data-ice="frozen"], [data-ice="snow"]) .speed-glyph::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% -0.08em;
+  height: 0.32em;
+  background: linear-gradient(115deg, #56bded, #eeffff 42%, #69cffa 55%, #ccf7ff);
+  clip-path: polygon(0 0, 100% 0, 88% 59%, 79% 12%, 65% 100%, 50% 13%, 26% 27%, 18% 73%);
+  transform-origin: top;
+  animation: ice-grow 2s ease-out both;
+  pointer-events: none;
+}
+
+.ice-overlay,
+.ice-snow,
+.ice-shards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ice-overlay {
+  border-radius: 14px;
+  transition: box-shadow 180ms;
+}
+
+[data-ice] .ice-overlay {
+  box-shadow: inset 0 0 30px #91e3ff80;
+  transition-duration: 1.8s;
+}
+
+[data-ice="snow"] .ice-overlay {
+  box-shadow: inset 0 0 50px #78dcffbb, inset 0 0 12px #e4ffff;
+}
+
+.ice-snow span {
+  position: absolute;
+  top: -10%;
+  color: #efffff;
+  text-shadow: 0 1px 3px #2383c3;
+  animation: snowfall linear infinite;
+}
+
+.ice-shards span {
+  position: absolute;
+  width: clamp(14px, 2vw, 30px);
+  aspect-ratio: 0.8;
+  background: linear-gradient(65deg, #48b7ef 36%, #bbfaff 37% 68%, white 69%);
+  clip-path: polygon(0 22%, 81% 0, 100% 58%, 32% 100%);
+}
+
+@keyframes ice-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes snowfall {
+  from { transform: translate(0, 0) rotate(0); }
+  to { transform: translate(-22px, max(76svh, 180px)) rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption-stage[data-ice] .speed-glyph::after,
+  .ice-snow span { animation: none; }
+  .ice-snow span { top: 3%; }
 }
