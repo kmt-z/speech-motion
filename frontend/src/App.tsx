@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { AnimatedCaption } from './AnimatedCaption'
+import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
 import { useSilence } from './hooks/useSilence'
 import { useJapanesePack, useSpeechRecognition } from './hooks/useSpeechRecognition'
@@ -20,25 +21,16 @@ type TranscriptProps = {
   speaking: boolean
   paused: boolean
   volumeAdvice: string
+  scale: number | null
 }
 
-function Transcript({ speaking, paused, volumeAdvice }: TranscriptProps) {
+function Transcript({ speaking, paused, volumeAdvice, scale }: TranscriptProps) {
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
-  const captions = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    const box = captions.current
-    if (box) box.scrollTop = box.scrollHeight
-  }, [confirmed, interim])
 
   return (
     <>
-      <div className="caption" ref={captions} aria-label="リアルタイム字幕">
-        <span>{confirmed}</span>
-        <span className="interim">{interim}</span>
-        {!confirmed && !interim && '話してみてください'}
-      </div>
+      <AnimatedCaption confirmed={confirmed} interim={interim} scale={scale} />
       {(volumeAdvice || speed) && <p><strong>{volumeAdvice || speed?.advice}</strong></p>}
       {speed ? (
         <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
@@ -73,6 +65,7 @@ function App() {
             speaking={silence.state === '音声入力あり'}
             paused={silence.state === '長時間の沈黙'}
             volumeAdvice={volumeAdvice}
+            scale={captionScale(feedback?.label)}
           />
         ) : (
           <>
