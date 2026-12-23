@@ -20,17 +20,24 @@ const packLabels = {
 type TranscriptProps = {
   speaking: boolean
   paused: boolean
+  silenceSeconds: number
   volumeAdvice: string
   scale: number | null
 }
 
-function Transcript({ speaking, paused, volumeAdvice, scale }: TranscriptProps) {
+function Transcript({ speaking, paused, silenceSeconds, volumeAdvice, scale }: TranscriptProps) {
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
 
   return (
     <>
-      <AnimatedCaption confirmed={confirmed} interim={interim} scale={scale} speedLabel={speed?.label} />
+      <AnimatedCaption
+        confirmed={confirmed}
+        interim={interim}
+        scale={scale}
+        speedLabel={speed?.label}
+        ice={silenceSeconds >= 5 ? 'snow' : paused ? 'frozen' : silenceSeconds >= 1 ? 'frost' : undefined}
+      />
       {(volumeAdvice || speed) && <p><strong>{volumeAdvice || speed?.advice}</strong></p>}
       {speed ? (
         <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
@@ -63,6 +70,7 @@ function App() {
         {pack === 'ready' && status === 'active' ? (
           <Transcript
             speaking={silence.state === '音声入力あり'}
+            silenceSeconds={silence.seconds}
             paused={silence.state === '長時間の沈黙'}
             volumeAdvice={volumeAdvice}
             scale={captionScale(feedback?.label)}

@@ -295,3 +295,85 @@
   17% { scale: 0.88 0.8; }
   28% { scale: 1.36 0.9; }
 }
+
+/* 霜の色は字幕だけに重ね、声量ごとの元の配色を保持する。 */
+.caption-stage[data-ice] .caption-letter {
+  color: #b4eeff;
+  -webkit-text-stroke: 0.09em #22668e;
+  text-shadow: 0.03em 0.06em 0 #75d7ff;
+  transition: color 1.6s, -webkit-text-stroke-color 1.6s, text-shadow 1.6s;
+}
+
+.caption-stage:is([data-ice="frozen"], [data-ice="snow"]) .caption-letter {
+  color: #eaffff;
+  opacity: 1;
+  text-shadow: 0 0.045em #82e4fc, 0 0.085em #358bbf;
+  transition: color 0.4s, opacity 0.4s;
+}
+
+.caption-stage:is([data-ice="frozen"], [data-ice="snow"]) .speed-glyph::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% -0.08em;
+  height: 0.32em;
+  background: linear-gradient(115deg, #56bded, #eeffff 42%, #69cffa 55%, #ccf7ff);
+  clip-path: polygon(0 0, 100% 0, 88% 59%, 79% 12%, 65% 100%, 50% 13%, 26% 27%, 18% 73%);
+  transform-origin: top;
+  animation: ice-grow 2s ease-out both;
+  pointer-events: none;
+}
+
+.ice-overlay,
+.ice-snow,
+.ice-shards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ice-overlay {
+  border-radius: 14px;
+  transition: box-shadow 180ms;
+}
+
+[data-ice] .ice-overlay {
+  box-shadow: inset 0 0 30px #91e3ff80;
+  transition-duration: 1.8s;
+}
+
+[data-ice="snow"] .ice-overlay {
+  box-shadow: inset 0 0 50px #78dcffbb, inset 0 0 12px #e4ffff;
+}
+
+.ice-snow span {
+  position: absolute;
+  top: -10%;
+  color: #efffff;
+  text-shadow: 0 1px 3px #2383c3;
+  animation: snowfall linear infinite;
+}
+
+.ice-shards span {
+  position: absolute;
+  width: clamp(14px, 2vw, 30px);
+  aspect-ratio: 0.8;
+  background: linear-gradient(65deg, #48b7ef 36%, #bbfaff 37% 68%, white 69%);
+  clip-path: polygon(0 22%, 81% 0, 100% 58%, 32% 100%);
+}
+
+@keyframes ice-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes snowfall {
+  from { transform: translate(0, 0) rotate(0); }
+  to { transform: translate(-22px, max(76svh, 180px)) rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption-stage[data-ice] .speed-glyph::after,
+  .ice-snow span { animation: none; }
+  .ice-snow span { top: 3%; }
+}

@@ -1,12 +1,13 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { FreezeEffect, type IceStage } from './FreezeEffect'
 import { FastEffect } from './FastEffect'
 import { SlowEffect } from './SlowEffect'
 import { SpeedLines } from './SpeedDrop'
 import { LoudEffect } from './LoudEffect'
 import { emptyCaption, updateCaption, volumeEmoji, type Caption } from './captionScale'
 
-type Props = { confirmed: string; interim: string; scale: number | null; speedLabel?: string }
+type Props = { confirmed: string; interim: string; scale: number | null; speedLabel?: string; ice?: IceStage }
 
 const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 
@@ -70,11 +71,12 @@ const FixedText = memo(function FixedText({ parts }: { parts: Caption['fixed'] }
   })
 })
 
-export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interim, scale, speedLabel }: Props) {
+export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interim, scale, speedLabel, ice }: Props) {
   const pace = speedLabel === 'かなり速い' ? 'fastest'
     : speedLabel === 'やや速い' ? 'fast'
     : speedLabel === 'やや遅い' ? 'slow'
     : speedLabel === 'かなり遅い' ? 'slowest' : undefined
+  const stage = confirmed || interim ? ice : undefined
   const fast = pace === 'fast' || pace === 'fastest'
   const box = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
@@ -100,7 +102,7 @@ export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interi
   }, [confirmed, interim, pace])
 
   return (
-    <div className="caption-stage">
+    <div className="caption-stage" data-ice={stage}>
       <LoudEffect scale={scale} />
       <div className="caption" data-pace={pace} ref={box} aria-label="リアルタイム字幕">
         <div ref={content}>
@@ -155,6 +157,7 @@ export const AnimatedCaption = memo(function AnimatedCaption({ confirmed, interi
         {pace === 'slowest' && (confirmed || interim) && <SlowEffect key="slow" />}
         {fast && (confirmed || interim) && <FastEffect key="fast" sprint={pace === 'fastest'} />}
       </AnimatePresence>
+      <FreezeEffect stage={stage} />
     </div>
   )
 })
