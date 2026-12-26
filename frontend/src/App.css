@@ -377,3 +377,52 @@
   .ice-snow span { animation: none; }
   .ice-snow span { top: 3%; }
 }
+
+.caption-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.caption-toggle input {
+  appearance: none;
+  margin: 0;
+  padding: 3px;
+  width: 46px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: #737887;
+  cursor: inherit;
+}
+
+.caption-toggle input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+}
+
+.caption-toggle input:checked {
+  background: #2265d6;
+}
+
+.caption-toggle input:checked::before {
+  transform: translateX(20px);
+}
+
+.caption-toggle input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.caption-toggle span {
+  min-width: 2.3em;
+  text-align: left;
+  font-size: 0.85em;
+}
