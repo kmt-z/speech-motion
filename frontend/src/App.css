@@ -485,3 +485,47 @@
   background: #be1831;
   color: white;
 }
+
+.practice-report {
+  width: min(100%, 38rem);
+  text-align: left;
+  min-width: 0;
+}
+
+.practice-report h2 {
+  border-top: 1px solid var(--border);
+  margin: 1rem 0 .5rem;
+  padding-top: .75rem;
+}
+
+.practice-report figure {
+  margin: 1rem 0;
+}
+
+.practice-report svg {
+  display: block;
+  width: 100%;
+  height: 6rem;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+
+.practice-report figure div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.level-share {
+  display: grid;
+  grid-template-columns: 7em 1fr 4em;
+  align-items: center;
+}
+
+.level-share meter {
+  width: 100%;
+  min-width: 0;
+}
+
+.practice-report button {
+  margin: 1rem 0;
+}
