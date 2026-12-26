@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
@@ -18,6 +19,7 @@ const packLabels = {
 }
 
 type TranscriptProps = {
+  showCaptions: boolean
   speaking: boolean
   paused: boolean
   silenceSeconds: number
@@ -25,19 +27,24 @@ type TranscriptProps = {
   scale: number | null
 }
 
-function Transcript({ speaking, paused, silenceSeconds, volumeAdvice, scale }: TranscriptProps) {
+function Transcript({
+  showCaptions, speaking, paused, silenceSeconds, volumeAdvice, scale,
+}: TranscriptProps) {
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
 
   return (
     <>
-      <AnimatedCaption
-        confirmed={confirmed}
-        interim={interim}
-        scale={scale}
-        speedLabel={speed?.label}
-        ice={silenceSeconds >= 5 ? 'snow' : paused ? 'frozen' : silenceSeconds >= 1 ? 'frost' : undefined}
-      />
+      {/* 非表示中も字幕の履歴と発声時の文字サイズを保持する。 */}
+      <div hidden={!showCaptions}>
+        <AnimatedCaption
+          confirmed={confirmed}
+          interim={interim}
+          scale={scale}
+          speedLabel={speed?.label}
+          ice={silenceSeconds >= 5 ? 'snow' : paused ? 'frozen' : silenceSeconds >= 1 ? 'frost' : undefined}
+        />
+      </div>
       {(volumeAdvice || speed) && <p><strong>{volumeAdvice || speed?.advice}</strong></p>}
       {speed ? (
         <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
@@ -57,6 +64,7 @@ const labels = {
 }
 
 function App() {
+  const [showCaptions, setShowCaptions] = useState(true)
   const { status, volume, averageVolume, error, startMicrophone, stopMicrophone } = useMicrophone()
   const silence = useSilence(status === 'active', volume)
   const { pack, detail, install, retry } = useJapanesePack()
@@ -66,9 +74,20 @@ function App() {
 
   return (
     <main className="mic-test" lang="ja">
+      <label className="caption-toggle">
+        字幕
+        <input
+          type="checkbox"
+          role="switch"
+          checked={showCaptions}
+          onChange={event => setShowCaptions(event.currentTarget.checked)}
+        />
+        <span aria-hidden="true">{showCaptions ? 'ON' : 'OFF'}</span>
+      </label>
       <section className="speech" aria-label="日本語音声認識">
         {pack === 'ready' && status === 'active' ? (
           <Transcript
+            showCaptions={showCaptions}
             speaking={silence.state === '音声入力あり'}
             silenceSeconds={silence.seconds}
             paused={silence.state === '長時間の沈黙'}
@@ -77,7 +96,7 @@ function App() {
           />
         ) : (
           <>
-            <p className="caption">ここに字幕が表示されます</p>
+            {showCaptions && <p className="caption">ここに字幕が表示されます</p>}
             <p role="status">{`音声認識：${packLabels[pack]}`}</p>
           </>
         )}
