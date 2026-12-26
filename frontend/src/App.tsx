@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { PracticeReport } from './PracticeReport.tsx'
+import { usePracticeReport } from './hooks/usePracticeReport'
+import type { Pace } from './practiceReport.ts'
+import { useEffect, useState } from 'react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
@@ -20,6 +23,7 @@ const packLabels = {
 }
 
 type TranscriptProps = {
+  onSpeed: (pace: Pace) => void
   showCaptions: boolean
   speaking: boolean
   paused: boolean
@@ -29,10 +33,17 @@ type TranscriptProps = {
 }
 
 function Transcript({
-  showCaptions, speaking, paused, silenceSeconds, volumeAdvice, scale,
+  onSpeed, showCaptions, speaking, paused, silenceSeconds, volumeAdvice, scale,
 }: TranscriptProps) {
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
+
+  const rate = speed?.rate
+  const label = speed?.label
+  useEffect(() => {
+    onSpeed(rate && label ? { rate, label } : null)
+    return () => onSpeed(null)
+  }, [rate, label, onSpeed])
 
   return (
     <>
@@ -64,8 +75,7 @@ const labels = {
   error: 'エラー',
 }
 
-function PracticeTimer({ active, limit }: { active: boolean; limit: number }) {
-  const elapsed = usePracticeTimer(active)
+function PracticeTimer({ elapsed, limit }: { elapsed: number; limit: number }) {
   const { label, time, tone } = timerDisplay(elapsed, limit)
   return (
     <span className="practice-timer" role="timer" data-tone={tone}>
@@ -86,6 +96,17 @@ function App() {
   const feedback = silence.state === '音声入力あり' ? classifyVolume(averageVolume) : null
   const volumeAdvice = feedback?.advice ?? ''
   const canStop = status === 'requesting' || status === 'active'
+
+  const active = status === 'active'
+  const { seconds: elapsed, elapsedMs } = usePracticeTimer(active)
+  const { report, reset, onSpeed, finish } = usePracticeReport(active, volume, averageVolume, elapsedMs)
+
+  function stop() {
+    if (active && limit !== null) finish(limit)
+    stopMicrophone()
+  }
+
+  if (report) return <PracticeReport report={report} reset={reset} />
 
   return (
     <main className="mic-test" lang="ja">
@@ -127,12 +148,13 @@ function App() {
         {limit === null ? (
           <span role="alert">分と秒は半角数字で、秒は0〜59、合計1秒以上にしてください。</span>
         ) : (
-          <PracticeTimer key={limit} active={status === 'active'} limit={limit} />
+          <PracticeTimer elapsed={canStop ? elapsed : 0} limit={limit} />
         )}
       </div>
       <section className="speech" aria-label="日本語音声認識">
         {pack === 'ready' && status === 'active' ? (
           <Transcript
+            onSpeed={onSpeed}
             showCaptions={showCaptions}
             speaking={silence.state === '音声入力あり'}
             silenceSeconds={silence.seconds}
@@ -158,7 +180,7 @@ function App() {
         <button type="button" disabled={canStop || limit === null} onClick={startMicrophone}>
           マイク開始
         </button>
-        <button type="button" disabled={!canStop} onClick={stopMicrophone}>
+        <button type="button" disabled={!canStop} onClick={stop}>
           停止
         </button>
       </div>

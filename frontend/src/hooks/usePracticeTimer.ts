@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 export function usePracticeTimer(active: boolean) {
   const start = useRef<number | null>(null)
@@ -24,7 +24,8 @@ export function usePracticeTimer(active: boolean) {
     return () => window.clearInterval(timer)
   }, [active])
 
-  return seconds
+  const elapsedMs = useCallback(() => start.current === null ? 0 : performance.now() - start.current, [])
+  return { seconds, elapsedMs }
 }
 
 // 空欄は0として扱い、合計0秒や小数は受け付けない。
