@@ -17,6 +17,7 @@
 }
 
 .speech {
+  container-type: inline-size;
   width: min(100%, 54rem);
   min-width: 0;
   overflow-wrap: anywhere;
@@ -39,6 +40,12 @@
   font-size: clamp(32px, min(7.5vw, 10svh), 80px);
   font-weight: 900;
   line-height: 1.34;
+}
+
+/* 開始前の案内文12文字と左右の余白を1行に収める。 */
+.speech p.caption {
+  font-size: min(7.5cqi, 10svh, 80px);
+  white-space: nowrap;
 }
 
 .caption-letter {
@@ -89,14 +96,6 @@
   margin: 0;
   font-size: 1.2rem;
   letter-spacing: normal;
-}
-
-.speech p.caption,
-.speech div.caption > div:not(:has(.caption-letter)) {
-  color: #fff;
-  -webkit-text-stroke: 0.12em #192b49;
-  paint-order: stroke fill;
-  text-shadow: 0.045em 0.095em 0 #61d5ff;
 }
 
 /* 最大倍率の文字も収め、スクロールバーの出入りによる改行を防ぐ。 */
@@ -425,4 +424,64 @@
   min-width: 2.3em;
   text-align: left;
   font-size: 0.85em;
+}
+
+.practice-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  width: min(100%, 54rem);
+}
+
+.practice-timer {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--text-h);
+}
+
+.practice-timer strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-settings,
+.time-settings label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.time-settings {
+  flex-wrap: wrap;
+}
+
+.time-settings :is(input, select) {
+  font: inherit;
+  padding: 0.35rem;
+  border-radius: 0.4rem;
+  border: 1px solid currentColor;
+}
+
+.time-settings input {
+  width: 3ch;
+  text-align: center;
+}
+
+.practice-timer {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  white-space: nowrap;
+}
+
+.practice-timer[data-tone="warning"] {
+  background: #ffdf54;
+  color: #422e00;
+}
+
+.practice-timer[data-tone="urgent"] {
+  background: #be1831;
+  color: white;
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
+import { customLimit, timerDisplay, usePracticeTimer } from './hooks/usePracticeTimer'
 import { useSilence } from './hooks/useSilence'
 import { useJapanesePack, useSpeechRecognition } from './hooks/useSpeechRecognition'
 import { useSpeechSpeed } from './hooks/useSpeechSpeed'
@@ -63,7 +64,21 @@ const labels = {
   error: 'エラー',
 }
 
+function PracticeTimer({ active, limit }: { active: boolean; limit: number }) {
+  const elapsed = usePracticeTimer(active)
+  const { label, time, tone } = timerDisplay(elapsed, limit)
+  return (
+    <span className="practice-timer" role="timer" data-tone={tone}>
+      {label} <strong>{time}</strong>
+    </span>
+  )
+}
+
 function App() {
+  const [mode, setMode] = useState('0')
+  const [minutes, setMinutes] = useState('3')
+  const [seconds, setSeconds] = useState('00')
+  const limit = mode === 'custom' ? customLimit(minutes, seconds) : Number(mode)
   const [showCaptions, setShowCaptions] = useState(true)
   const { status, volume, averageVolume, error, startMicrophone, stopMicrophone } = useMicrophone()
   const silence = useSilence(status === 'active', volume)
@@ -74,16 +89,47 @@ function App() {
 
   return (
     <main className="mic-test" lang="ja">
-      <label className="caption-toggle">
-        字幕
-        <input
-          type="checkbox"
-          role="switch"
-          checked={showCaptions}
-          onChange={event => setShowCaptions(event.currentTarget.checked)}
-        />
-        <span aria-hidden="true">{showCaptions ? 'ON' : 'OFF'}</span>
-      </label>
+      <div className="practice-controls">
+        <label className="caption-toggle">
+          字幕
+          <input
+            type="checkbox"
+            role="switch"
+            checked={showCaptions}
+            onChange={event => setShowCaptions(event.currentTarget.checked)}
+          />
+          <span aria-hidden="true">{showCaptions ? 'ON' : 'OFF'}</span>
+        </label>
+        <div className="time-settings">
+          <label>
+            時間
+            <select value={mode} disabled={canStop} onChange={event => setMode(event.target.value)}>
+              <option value="0">自由練習</option>
+              {[1, 3, 5, 10].map(n => <option key={n} value={n * 60}>{n}分</option>)}
+              <option value="custom">カスタム</option>
+            </select>
+          </label>
+          {mode === 'custom' && (
+            <>
+              <label>
+                <input inputMode="numeric" disabled={canStop} value={minutes}
+                  onChange={event => setMinutes(event.target.value)} />
+                分
+              </label>
+              <label>
+                <input inputMode="numeric" disabled={canStop} value={seconds}
+                  onChange={event => setSeconds(event.target.value)} />
+                秒
+              </label>
+            </>
+          )}
+        </div>
+        {limit === null ? (
+          <span role="alert">分と秒は半角数字で、秒は0〜59、合計1秒以上にしてください。</span>
+        ) : (
+          <PracticeTimer key={limit} active={status === 'active'} limit={limit} />
+        )}
+      </div>
       <section className="speech" aria-label="日本語音声認識">
         {pack === 'ready' && status === 'active' ? (
           <Transcript
@@ -109,7 +155,7 @@ function App() {
         )}
       </section>
       <div>
-        <button type="button" disabled={canStop} onClick={startMicrophone}>
+        <button type="button" disabled={canStop || limit === null} onClick={startMicrophone}>
           マイク開始
         </button>
         <button type="button" disabled={!canStop} onClick={stopMicrophone}>
