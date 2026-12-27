@@ -1,21 +1,3 @@
-.mic-test {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-  padding: 1rem;
-}
-
-.mic-test meter {
-  width: min(100%, 20rem);
-  height: 2rem;
-}
-
-.mic-test button {
-  font: inherit;
-  padding: 0.4rem 0.8rem;
-  margin: 0.25rem;
-}
-
 .speech {
   container-type: inline-size;
   width: min(100%, 54rem);
@@ -29,24 +11,21 @@
 
 .speech .caption {
   box-sizing: border-box;
-  height: 60svh;
+  height: clamp(200px, 100svh - 410px, 56svh);
   min-height: 3.6em;
   padding: 0.24em 0.32em;
   overflow-x: hidden;
   overflow-y: auto;
   align-content: safe center;
-  color: white;
+  text-align: center;
+  text-wrap: balance;
+  color: #181614;
   font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
-  font-size: clamp(32px, min(7.5vw, 10svh), 80px);
+  font-size: clamp(32px, min(13vw, 10svh), 80px);
   font-weight: 900;
   line-height: 1.34;
 }
 
-/* 開始前の案内文12文字と左右の余白を1行に収める。 */
-.speech p.caption {
-  font-size: min(7.5cqi, 10svh, 80px);
-  white-space: nowrap;
-}
 
 .caption-letter {
   display: inline-block;
@@ -76,8 +55,12 @@
 
 [data-scale="1"] .caption-letter {
   color: #fff;
-  -webkit-text-stroke: 0;
+  -webkit-text-stroke-color: #15110e;
   text-shadow: none;
+}
+
+.caption-stage:not([data-ice]) [data-scale="1"] .caption-letter {
+  filter: drop-shadow(.04em .065em 0 var(--accent));
 }
 
 [data-scale="1.5"] .caption-letter {
@@ -90,12 +73,6 @@
   color: #ff3844;
   -webkit-text-stroke-color: #580519;
   --caption-shadow: #ffdc21;
-}
-
-.mic-test h1 {
-  margin: 0;
-  font-size: 1.2rem;
-  letter-spacing: normal;
 }
 
 /* 最大倍率の文字も収め、スクロールバーの出入りによる改行を防ぐ。 */
@@ -140,6 +117,7 @@
 
 /* 声量による回転と振動は外側、話速による変形は内側で行う。 */
 .speed-glyph {
+  paint-order: stroke fill;
   position: relative;
   display: inline-block;
   transition: transform 220ms ease-out, filter 220ms ease-out,
@@ -408,7 +386,7 @@
 }
 
 .caption-toggle input:checked {
-  background: #2265d6;
+  background: var(--accent);
 }
 
 .caption-toggle input:checked::before {
@@ -418,62 +396,6 @@
 .caption-toggle input:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
-}
-
-.caption-toggle span {
-  min-width: 2.3em;
-  text-align: left;
-  font-size: 0.85em;
-}
-
-.practice-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  width: min(100%, 54rem);
-}
-
-.practice-timer {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  color: var(--text-h);
-}
-
-.practice-timer strong {
-  font-size: 1.4rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.time-settings,
-.time-settings label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.time-settings {
-  flex-wrap: wrap;
-}
-
-.time-settings :is(input, select) {
-  font: inherit;
-  padding: 0.35rem;
-  border-radius: 0.4rem;
-  border: 1px solid currentColor;
-}
-
-.time-settings input {
-  width: 3ch;
-  text-align: center;
-}
-
-.practice-timer {
-  padding: 0.25rem 0.6rem;
-  border-radius: 0.5rem;
-  white-space: nowrap;
 }
 
 .practice-timer[data-tone="warning"] {
@@ -486,46 +408,157 @@
   color: white;
 }
 
-.practice-report {
-  width: min(100%, 38rem);
-  text-align: left;
-  min-width: 0;
-}
-
-.practice-report h2 {
-  border-top: 1px solid var(--border);
-  margin: 1rem 0 .5rem;
-  padding-top: .75rem;
-}
-
-.practice-report figure {
-  margin: 1rem 0;
-}
-
-.practice-report svg {
-  display: block;
-  width: 100%;
-  height: 6rem;
-  color: var(--accent);
-  border-bottom: 1px solid var(--border);
-}
-
-.practice-report figure div {
+/* 共通 */
+.app {
+  max-width: 1220px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 42px);
+  min-height: 100svh;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
 }
-
-.level-share {
-  display: grid;
-  grid-template-columns: 7em 1fr 4em;
+header, .brand, .status-line, .practice-timer, .primary, .custom, .end, .mic, .toolbar, .coach, .live-stats {
+  display: flex;
   align-items: center;
+  gap: 12px;
 }
-
-.level-share meter {
+header, .status-line, .toolbar { justify-content: space-between; }
+.brand {
+  font: 950 clamp(20px, 2.7vw, 32px)/1 system-ui, sans-serif;
+  letter-spacing: -.055em;
+  gap: .34em;
+}
+.brand svg { width: 1.35em; }
+.digits { width: 88%; max-width: 356px; display: block; margin: 22px auto; }
+.wave { display: block; width: 100%; max-width: 480px; margin: auto; overflow: visible; }
+.wave rect { transition: y .12s, height .12s; }
+.wave g { transition: opacity .15s; }
+.primary {
+  justify-content: center;
+  border-radius: 100px;
   width: 100%;
-  min-width: 0;
+  max-width: 430px;
+  padding: 17px 12px;
+  margin: 22px auto 14px;
+  background: var(--accent);
+  color: #100d09;
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 900;
 }
-
-.practice-report button {
-  margin: 1rem 0;
+.primary:hover { background: #ff792d; }
+h1 { font-size: clamp(24px, 3vw, 36px); font-weight: 900; }
+.home, .results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  text-align: center;
+  column-gap: 7%;
+  padding: 4vh 0;
+  flex: 1;
+}
+.hero p { font-size: clamp(17px, 2vw, 23px); font-weight: 800; letter-spacing: .04em; margin-top: 16px; }
+.settings { width: min(100%, 430px); margin: auto; }
+.presets { display: flex; justify-content: space-between; margin-top: 32px; }
+.presets button, .custom {
+  border-radius: 99px;
+  padding: 8px clamp(9px, 1.35vw, 18px);
+  font-size: clamp(16px, 2vw, 20px);
+  min-height: 44px;
+}
+.presets button:hover, .custom:hover { box-shadow: inset 0 0 0 2px black; }
+button[aria-pressed="true"], .end { color: white; background: #131210; }
+.custom { margin: 10px auto; gap: 7px; font-size: 16px; }
+.fields input {
+  width: 4.3em;
+  border-radius: 12px;
+  border: 1px solid #817b77;
+  margin: 6px;
+  padding: 6px;
+  text-align: center;
+}
+.recognition, .privacy, .coach p, .live-stats, .practice-report p, figcaption, figure div {
+  font-size: 14px;
+  color: #57534f;
+}
+.recognition button { text-decoration: underline; min-height: 44px; }
+.privacy { margin-top: 3px; }
+/* 練習 */
+.practice, .speech {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+.status-line { width: 100%; margin: 4px 0; font-size: clamp(15px, 2vw, 22px); }
+.status-line strong::before {
+  content: "";
+  display: inline-block;
+  width: .7em;
+  height: .7em;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: .45em;
+}
+.practice-timer { padding: 6px 9px; border-radius: 10px; font-weight: 800; white-space: nowrap; }
+.practice-timer .digits { width: clamp(86px, 19vw, 150px); margin: 0; }
+.stage-slot { position: relative; width: 100%; }
+.coach { justify-content: center; padding: 8px 0; max-width: 100%; }
+.coach .wave { width: min(30vw, 145px); flex-shrink: 0; margin: 0; }
+.coach:only-child, .stage-slot[hidden] + .coach { flex-direction: column; text-align: center; }
+.coach:only-child .wave, .stage-slot[hidden] + .coach .wave { width: min(55vw, 320px); }
+.coach strong { font-size: clamp(18px, 2.2vw, 26px); }
+.live-stats { justify-content: center; flex-wrap: wrap; gap: 0 14px; }
+.toolbar {
+  margin-top: 12px;
+  background: #fff;
+  width: min(100%, 550px);
+  border-radius: 60px;
+  box-shadow: 0 5px 22px #35220716, 0 1px 4px #35220720;
+  padding: 10px 12px 10px 24px;
+  gap: 6px;
+}
+.meter, .graph {
+  mask-image: radial-gradient(circle, black 45%, transparent 50%);
+  mask-size: 9px 9px;
+}
+.meter { width: 90px; height: 27px; background: #ddd; }
+.meter div { height: 100%; background: var(--accent); transition: width .1s; }
+.end { justify-content: center; border-radius: 40px; padding: 12px 30px; font-size: 18px; }
+.end::before { content: ""; width: .8em; height: .8em; background: white; border-radius: 2px; }
+/* 結果 */
+.results { align-items: start; row-gap: 24px; }
+.results .primary { grid-column: 1 / -1; }
+.summary .wave { width: min(52%, 200px); margin: 22px auto 12px; }
+.advice, .practice-report { text-align: left; }
+h2, figure div, .level-share { display: flex; align-items: center; justify-content: space-between; }
+h2 { font-size: clamp(19px, 2vw, 24px); margin: 16px 0 6px; }
+.practice-report h2 { border-top: 2px solid; padding-top: 10px; }
+.level-share { display: grid; grid-template-columns: 7em 1fr 4em; gap: 6px; font-size: 14px; }
+.level-share meter { width: 100%; height: 20px; min-width: 0; }
+meter::-webkit-meter-optimum-value { background: var(--accent); }
+figure { margin: 14px 0; }
+.graph { display: block; height: 81px; width: 100%; color: #ef5000; }
+@media (max-width: 760px) {
+  .home, .results { grid-template-columns: minmax(0, 1fr); padding: 18px 0 0; }
+  .hero .wave { width: min(86%, 40svh); }
+  .hero p { font-size: 15px; margin: 4px 0 18px; }
+  .digits { margin: 15px auto; max-width: 300px; }
+  .presets { margin-top: 18px; }
+  .presets button { flex: 1; }
+  .primary { margin-top: 12px; padding: 14px 8px; }
+  .toolbar { padding: 8px 10px; }
+  .end { padding: 10px 18px; }
+  .meter { width: 45px; }
+  .mic, .end, .practice-timer { gap: 6px; }
+}
+@media (max-width: 380px) {
+  .meter { width: 27px; }
+  .brand { font-size: 17px; }
+  .presets button { padding-inline: 6px; }
+  .end { padding-inline: 12px; }
+  .practice-timer { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave rect, .wave g, .meter div { transition: none; }
 }
