@@ -4,7 +4,7 @@ import { WaveCharacter } from './WaveCharacter'
 import { PracticeReport } from './PracticeReport.tsx'
 import { usePracticeReport } from './hooks/usePracticeReport'
 import type { Pace } from './practiceReport.ts'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
@@ -90,7 +90,63 @@ function PracticeTimer({ elapsed, limit }: { elapsed: number; limit: number }) {
   )
 }
 
+function FullscreenButton({ target }: { target: RefObject<HTMLDivElement | null> }) {
+  const [expanded, setExpanded] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const screen = target.current
+    function sync() {
+      setExpanded(document.fullscreenElement === screen)
+      setFailed(false)
+    }
+
+    // Esc やブラウザ側の操作でも、アイコンを実際の表示に合わせる。
+    document.addEventListener('fullscreenchange', sync)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      if (screen && document.fullscreenElement === screen) {
+        void document.exitFullscreen().catch(() => {})
+      }
+    }
+  }, [target])
+
+  async function toggle(button: HTMLButtonElement) {
+    const screen = target.current
+    if (!screen) return
+    try {
+      if (document.fullscreenElement === screen) {
+        await document.exitFullscreen()
+      } else {
+        await screen.requestFullscreen()
+        // 切り替え中に練習が終わった場合も全画面を残さない。
+        if (!button.isConnected && document.fullscreenElement === screen) {
+          await document.exitFullscreen()
+        }
+      }
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  const label = expanded ? '全画面を解除' : '全画面にする'
+  return (
+    <div className="fullscreen-control">
+      <button type="button" aria-label={label} title={label} onClick={event => toggle(event.currentTarget)}>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+            strokeLinejoin="round" d={expanded
+              ? 'M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5'
+              : 'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5'} />
+        </svg>
+      </button>
+      {failed && <p role="alert">全画面を切り替えられませんでした。</p>}
+    </div>
+  )
+}
+
 function App() {
+  const app = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState('180')
   const [minutes, setMinutes] = useState('3')
   const [seconds, setSeconds] = useState('00')
@@ -137,7 +193,7 @@ function App() {
   )
 
   return (
-    <div className="app">
+    <div className="app" ref={app}>
       <header>
         <div className="brand">
           <svg width="44" height="38" viewBox="0 0 44 38" aria-hidden="true">
@@ -146,6 +202,7 @@ function App() {
           Speech Motion
         </div>
         {status !== 'active' && !report && toggle}
+        {active && document.fullscreenEnabled && <FullscreenButton target={app} />}
       </header>
       {report ? <PracticeReport report={report} reset={reset} /> : status === 'active' && !started ? (
         <Countdown onComplete={beginPractice} onCancel={stop} />
