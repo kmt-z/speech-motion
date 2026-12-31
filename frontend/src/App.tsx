@@ -25,6 +25,20 @@ const packLabels = {
   ready: '準備完了',
 }
 
+// 目安からのずれが同じなら声量を優先し、表情と一言アドバイスをそろえる。
+function reaction(scale: number | null, silence: number, speed?: string) {
+  if (silence >= 1) return 'listening'
+  if (scale === 0.5) return 'worried'
+  if (scale === 2) return 'shocked'
+  if (speed === 'かなり速い') return 'dizzy'
+  if (speed === 'かなり遅い') return 'sleepy'
+  if (scale === 0.75) return 'shy'
+  if (scale === 1.5) return 'surprised'
+  if (speed === 'やや速い') return 'rushed'
+  if (speed === 'やや遅い') return 'sleepy'
+  return 'smile'
+}
+
 type TranscriptProps = {
   onSpeed: (pace: Pace) => void
   showCaptions: boolean
@@ -42,6 +56,10 @@ function Transcript({
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
 
+  const expression = reaction(scale, silenceSeconds, speed?.label)
+  const advice = expression === 'listening' ? '自分のペースでどうぞ'
+    : ['dizzy', 'sleepy', 'rushed'].includes(expression) ? speed?.advice
+    : volumeAdvice || speed?.advice
   const rate = speed?.rate
   const label = speed?.label
   useEffect(() => {
@@ -63,9 +81,9 @@ function Transcript({
         />
       </div>
       <div className="coach">
-        <WaveCharacter volume={volume} />
+        <WaveCharacter volume={volume} expression={expression} />
         <div>
-          <strong>{volumeAdvice || (paused ? '自分のペースでどうぞ' : speed?.advice)}</strong>
+          <strong>{advice}</strong>
           <p>{speed ? `推定話速 ${speed.rate}文字/分（${speed.label}）` : paused ? '話速 一時停止中' : '話速 測定中'}</p>
           <p role="status">音声認識 {status}</p>
         </div>
@@ -220,7 +238,7 @@ function App() {
                 volume={volume} scale={captionScale(feedback?.label)} />
             ) : (
               <div className="coach">
-                <WaveCharacter volume={volume} />
+                <WaveCharacter volume={volume} expression={reaction(captionScale(feedback?.label), silence.seconds)} />
                 <div><strong>{volumeAdvice}</strong>{recognition}</div>
               </div>
             )}
