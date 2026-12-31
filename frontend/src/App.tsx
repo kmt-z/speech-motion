@@ -1,5 +1,5 @@
 import { MicTest } from './MicTest'
-import { UsageGuide } from './UsageGuide'
+import { HelpTip, UsageGuide } from './UsageGuide'
 import { Countdown } from './Countdown'
 import { DotTimer } from './DotTimer'
 import { WaveCharacter } from './WaveCharacter'
@@ -304,6 +304,7 @@ function App() {
                 onClick={() => setPresentation(false)}>練習モード</button>
               <button disabled={requesting} aria-pressed={presentation}
                 onClick={() => setPresentation(true)}>本番モード</button>
+              <HelpTip label="本番モード">字幕やアドバイスを隠し、タイマーを大きく表示します。音声分析は続きます。</HelpTip>
             </div>
             <h1>練習時間</h1>
             <DotTimer time={limit === null ? '--:--' : timerDisplay(0, limit).time} />
@@ -329,11 +330,14 @@ function App() {
             )}
             {limit === null && <p role="alert">半角数字で秒は0〜59、合計1秒以上にしてください。</p>}
             {mode !== '0' && (
-              <label className="caption-toggle auto-stop">
-                時間になったら自動終了する
-                <input type="checkbox" role="switch" disabled={requesting} checked={autoStop}
-                  onChange={event => setAutoStop(event.currentTarget.checked)} />
-              </label>
+              <div className="auto-stop">
+                <label className="caption-toggle">
+                  時間になったら自動終了する
+                  <input type="checkbox" role="switch" disabled={requesting} checked={autoStop}
+                    onChange={event => setAutoStop(event.currentTarget.checked)} />
+                </label>
+                <HelpTip label="自動終了">ONなら時間になると結果を表示します。OFFなら「終了」を押すまで超過時間を測ります。</HelpTip>
+              </div>
             )}
             {requesting ? (
               <><p role="status">マイクの使用許可を確認中</p><button className="primary" onClick={stop}>キャンセル</button></>

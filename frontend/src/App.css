@@ -483,7 +483,7 @@ h1 { font-size: clamp(24px, 3vw, 36px); font-weight: 900; }
 .presets button:hover, .custom:hover { box-shadow: inset 0 0 0 2px black; }
 button[aria-pressed="true"], .end { color: white; background: #131210; }
 .custom { margin: 10px auto; gap: 7px; font-size: 16px; }
-.auto-stop { display: flex; justify-content: center; font-size: 15px; }
+.auto-stop { display: flex; align-items: center; justify-content: center; font-size: 15px; }
 .fields input {
   width: 4.3em;
   border-radius: 12px;
@@ -767,7 +767,7 @@ figure { margin: 14px 0; }
 }
 
 /* ホームの使い方ガイド */
-.home-tools, .guide-heading, .guide footer {
+.home-tools, .guide-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -799,7 +799,6 @@ body:has(.guide[open]) { overflow: hidden; }
 .guide-heading { border-bottom: 2px solid; padding-bottom: 12px; }
 .guide-heading button { border: none; font-size: 28px; background: #eeeae4; }
 .guide h2 { justify-content: start; gap: 12px; font-size: 26px; }
-.guide h2 span { color: #bd4100; font: 800 19px monospace; }
 .guide p { font-size: 15px; min-height: 3.1em; }
 .guide-stage {
   margin: 10px 0 12px;
@@ -817,16 +816,7 @@ body:has(.guide[open]) { overflow: hidden; }
 
 }
 .guide-stage .wave { width: 94%; max-height: 90%; }
-.guide footer button {
-  border-radius: 32px;
-  min-height: 44px;
-  padding: 6px clamp(9px, 3vw, 20px);
-}
 .guide-options button:not([aria-pressed="true"]) { background: #eeeae4; }
-.guide footer { margin-top: 22px; }
-.guide footer span { font-weight: 700; font-variant-numeric: tabular-nums; }
-.guide footer button:last-child { background: var(--accent); min-width: 6em; }
-.guide footer button:disabled { cursor: default; }
 @media (max-width: 380px) {
   .home-tools, .home-tools .caption-toggle { gap: 5px; }
 
@@ -860,7 +850,6 @@ button.guide-open {
   font-weight: 800;
 }
 .guide-open span, .guide-playback span { font-size: .8em; }
-.guide-intro { padding: 10px 12px; background: #ffebde; border-radius: 12px; }
 .guide-playback { display: flex; align-items: center; justify-content: space-between; }
 .guide-playback strong { color: #ad3900; }
 .guide-playback button { min-height: 40px; font-size: 14px; }
@@ -869,20 +858,15 @@ button.guide-open {
   .home-tools:has(.guide-open) { flex: 1 0 100%; }
   button.guide-open { font-size: 14px; padding-inline: 12px; }
 }
-.guide-steps {
-  margin: 12px 0;
-  padding-left: 1.6em;
-  font-size: 14px;
-  line-height: 1.65;
-}
-.guide-steps li + li { margin-top: 14px; }
-.guide-steps li::marker { color: #b93c00; font-weight: 900; }
-.guide-steps strong { display: block; font-size: 16px; }
+.usage-guide { text-align: left; }
+.usage-guide small { display: block; color: #57534f; font-size: 13px; margin-top: 6px; font-weight: 500; }
+.usage-guide .mode-switch { margin: 12px auto; }
+.usage-guide [role="tab"] { padding: 0; background: transparent; }
+.usage-guide [aria-selected="true"] { background: #131210; color: white; }
 @media (max-width: 420px) {
   .guide-stage { margin-block: 10px; }
   .guide-stage, .guide-stage .caption { height: 154px; }
   .guide-options button { font-size: 13px; min-height: 38px; }
-  .guide footer { margin-top: 14px; }
 }
 
 .test-open {
@@ -923,7 +907,7 @@ button.guide-open {
   gap: 8px;
 }
 .sensitivity { flex-wrap: wrap; }
-.sensitivity button, .calibrate {
+.sensitivity > button, .calibrate {
   border-radius: 24px;
   padding: 8px 12px;
   background: white;
@@ -958,4 +942,44 @@ button.guide-open {
   .toolbar { border-radius: 22px; display: grid; grid-template-columns: 1fr 1fr; }
   .toolbar .mic, .toolbar .caption-toggle { justify-content: center; }
   .toolbar .end, .pause-control { padding: 8px; font-size: 16px; min-height: 44px; }
+}
+
+button.help-trigger {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font: 700 14px/1 system-ui, sans-serif;
+  color: #57534f;
+  background: radial-gradient(circle, transparent 9px, currentColor 9px 10px, transparent 10.5px);
+}
+.mode-switch .help-trigger { align-self: center; }
+.help-trigger:is(:hover, :focus-visible, :has(+ :popover-open)) { color: #b93c00; }
+.help-bubble {
+  width: min(280px, 100vw - 24px);
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  background: #191714;
+  color: white;
+  box-shadow: 0 5px 18px #19140f26;
+  font: 500 14px/1.65 system-ui, sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+@supports (top: anchor(bottom)) {
+  .help-trigger:has(+ :popover-open) { anchor-name: --active-help; }
+  .help-bubble {
+    position: fixed;
+    position-anchor: --active-help;
+    inset: auto;
+    margin: 0;
+    top: calc(anchor(bottom) + 4px);
+    left: clamp(12px, anchor(center) - 140px, 100vw - 292px);
+    position-try-fallbacks: flip-block;
+  }
 }

@@ -1,3 +1,4 @@
+import { HelpTip } from './UsageGuide'
 import { useState } from 'react'
 import { DotTimer } from './DotTimer'
 import type { ReportSummary } from './hooks/usePracticeReport'
@@ -133,7 +134,10 @@ function CurrentReport({ report: r }: { report: Report }) {
         </div>
       </section>
       <article className="practice-report">
-        <h2>平均声量 <span>{r.volume !== null && r.volume.toFixed(1) + ' / 100'}</span></h2>
+        <h2>
+          <span>平均声量<HelpTip label="平均声量">話している間の声の大きさを0〜100で表した平均値です。100点満点の評価ではありません。マイクの位置や感度によっても変わります。</HelpTip></span>
+          <span>{r.volume !== null && r.volume.toFixed(1) + ' / 100'}</span>
+        </h2>
         {r.volume === null ? <p>声量を測定できませんでした。</p> : (
           <>
             <p>発声中の相対値</p>
@@ -146,7 +150,10 @@ function CurrentReport({ report: r }: { report: Report }) {
             <Chart values={r.series.map(s => s.volume)} max={100} title="声量の変化" end={end} />
           </>
         )}
-        <h2>平均話速 <span>{r.speed !== null && Math.round(r.speed) + ' 文字/分'}</span></h2>
+        <h2>
+          <span>平均話速<HelpTip label="平均話速">音声認識から推定した、1分あたりの平均文字数です。5秒以上続けて話すと測定できます。</HelpTip></span>
+          <span>{r.speed !== null && Math.round(r.speed) + ' 文字/分'}</span>
+        </h2>
         {r.speed === null ? <p>話速は未測定です。音声認識の状態を確認し、5秒以上続けて話してみよう。</p> : (
           <>
             <p>早口 {duration(r.fastMs)}</p>

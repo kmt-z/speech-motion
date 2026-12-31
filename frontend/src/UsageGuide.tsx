@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { WaveCharacter } from './WaveCharacter'
 import type { IceStage } from './FreezeEffect'
 import { captionScale } from './captionScale'
 
-const pages = ['はじめかた', '声量', '話速', '沈黙'] as const
+const topics = ['声量', '話速', '沈黙'] as const
+
 const volumes = [
   ['かなり小さい', '文字が消えそうなほど薄くなり、音波くんは不安そうな顔に。', 3, 'worried'],
   ['やや小さい', '薄いグレーの文字に葉っぱが付き、音波くんも控えめに笑います。', 7, 'shy'],
@@ -27,18 +28,6 @@ const pauses = [
   ['5秒', '凍った字幕に雪が降り、音波くんは話し始めるのを待ちます。', 0, 'listening'],
   ['発話再開', 'もう一度話すと氷が割れ、音波くんも笑顔に戻ります。', 25, 'smile'],
 ] as const
-
-function Instructions() {
-  return (
-    <ol className="guide-steps">
-      <li><strong>練習時間を選ぶ</strong>自由練習では経過時間を表示します。時間を決めるなら1・3・5・10分から選ぶか、「カスタム」で分と秒を入力します。</li>
-      <li><strong>マイクを許可してスタート</strong>「練習をはじめる」を押してマイクを許可します。3・2・1・START! の後に計測が始まります。開始前はキャンセルできます。</li>
-      <li><strong>字幕を切り替える</strong>ホーム右上か練習中の下部で字幕を切り替えます。OFFでも分析は続きます。字幕と話速の測定には端末内の日本語音声認識が必要です。</li>
-      <li><strong>全画面で練習する</strong>対応ブラウザでは練習中の右上に全画面ボタンが出ます。もう一度押すか、Escキーで戻れます。</li>
-      <li><strong>終了して結果を読む</strong>設定時間を過ぎても練習は続きます。「終了」を押して、声量・話速のグラフや3秒以上の沈黙回数を確認しましょう。グラフの空白は未測定の区間です。「もう一度練習する」でホームに戻ります。</li>
-    </ol>
-  )
-}
 
 const stages: (IceStage | undefined)[] = [undefined, 'frost', 'frozen', 'snow']
 
@@ -122,50 +111,60 @@ function Demo({ topic }: { topic: Topic }) {
   )
 }
 
-export function UsageGuide() {
-  const dialog = useRef<HTMLDialogElement>(null)
-  // 閉じたらデモを取り外し、タイマーとアニメーションも停止する。
-  const [page, setPage] = useState<number | null>(null)
-  useEffect(() => {
-    if (dialog.current) dialog.current.scrollTop = 0
-  }, [page])
-  const topic = page === null ? null : pages[page]
-  const last = page === pages.length - 1
-
+function CaptionGuide() {
+  const [topic, setTopic] = useState<Topic>('声量')
   return (
     <>
-      <button className="guide-open" aria-haspopup="dialog"
-        onClick={() => {
-          setPage(0)
-          dialog.current?.showModal()
-        }}><span aria-hidden="true">▶</span> 使い方を見る</button>
-      <dialog className="guide" ref={dialog} aria-label="使い方ガイド" onClose={() => setPage(null)}>
+      <div className="mode-switch" role="tablist" aria-label="字幕の変化">
+        {topics.map((item, i) => (
+          <button key={item} role="tab" id={'guide-' + i} aria-controls="guide-demo"
+            aria-selected={topic === item} tabIndex={topic === item ? 0 : -1}
+            onClick={() => setTopic(item)}
+            onKeyDown={event => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+              event.preventDefault()
+              const next = (i + (event.key === 'ArrowRight' ? 1 : -1) + topics.length) % topics.length
+              setTopic(topics[next])
+              document.getElementById('guide-' + next)?.focus()
+            }}>{item}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id="guide-demo" aria-labelledby={'guide-' + topics.indexOf(topic)}>
+        <Demo topic={topic} key={topic} />
+      </div>
+      <small>マイク不要。下の例を選ぶと自動再生が止まります。</small>
+    </>
+  )
+}
+
+export function HelpTip({ label, children }: { label: string; children: string }) {
+  const id = useId()
+  return (
+    <>
+      <button type="button" className="help-trigger" aria-label={label + 'の説明'}
+        aria-describedby={id} popoverTarget={id}>?</button>
+      <span id={id} popover="auto" className="help-bubble">{children}</span>
+    </>
+  )
+}
+
+export function UsageGuide() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="guide-open" aria-haspopup="dialog" onClick={() => {
+        setOpen(true)
+        dialog.current?.showModal()
+      }}>
+        <span aria-hidden="true">▶</span> 字幕の見方
+      </button>
+      <dialog className="guide usage-guide" ref={dialog} aria-label="字幕の見方" onClose={() => setOpen(false)}>
         <div className="guide-heading">
-          <strong>使い方ガイド</strong>
+          <strong>字幕の見方</strong>
           <button aria-label="閉じる" onClick={() => dialog.current?.close()}>×</button>
         </div>
-        {page !== null && (
-          <>
-            <div aria-live="polite">
-              <h2><span>0{page + 1}</span>{pages[page]}</h2>
-            </div>
-            {topic === 'はじめかた' ? (
-              <>
-                <p className="guide-intro">「次へ」でマイクを使わずに体験できます。好きな例を選ぶと自動再生が止まります。</p>
-                <Instructions />
-              </>
-            ) : topic && <Demo topic={topic} key={topic} />}
-            <footer>
-              <button disabled={page === 0} onClick={() => setPage(page - 1)}>戻る</button>
-              <span aria-label={`${pages.length}ページ中${page + 1}ページ目`}>
-                {page + 1} / {pages.length}
-              </span>
-              <button onClick={() => last ? dialog.current?.close() : setPage(page + 1)}>
-                {last ? '完了' : '次へ'}
-              </button>
-            </footer>
-          </>
-        )}
+        {open && <CaptionGuide />}
       </dialog>
     </>
   )
