@@ -813,3 +813,22 @@ button.guide-open {
 .mic-test [role="status"] strong { font-size: clamp(20px, 5vw, 26px); }
 .mic-test p { min-height: 0; margin-top: 6px; }
 .mic-test small { color: #57534f; }
+
+.pause-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 40px;
+  padding: 10px 16px;
+  background: #efece8;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.pause-control:hover { background: #ffebde; }
+.pause-status { text-align: center; color: #57534f; font-size: 14px; }
+@media (max-width: 560px) {
+  .toolbar { border-radius: 22px; display: grid; grid-template-columns: 1fr 1fr; }
+  .toolbar .mic, .toolbar .caption-toggle { justify-content: center; }
+  .toolbar .end, .pause-control { padding: 8px; font-size: 16px; min-height: 44px; }
+}
