@@ -9,7 +9,7 @@ const digits = [
 ]
 
 export const DotTimer = memo(function DotTimer({ time }: { time: string }) {
-  const width = time.length * 6 - 5
+  const width = time.length * 6 - 1 - (time.includes(':') ? 4 : 0)
   let x = 0
   const dots = Array.from(time, char => {
     const colon = char === ':'

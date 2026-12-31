@@ -1,9 +1,10 @@
+import { Countdown } from './Countdown'
 import { DotTimer } from './DotTimer'
 import { WaveCharacter } from './WaveCharacter'
 import { PracticeReport } from './PracticeReport.tsx'
 import { usePracticeReport } from './hooks/usePracticeReport'
 import type { Pace } from './practiceReport.ts'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
@@ -96,15 +97,22 @@ function App() {
   const limit = mode === 'custom' ? customLimit(minutes, seconds) : Number(mode)
   const [showCaptions, setShowCaptions] = useState(true)
   const { status, volume, averageVolume, error, startMicrophone, stopMicrophone } = useMicrophone()
-  const silence = useSilence(status === 'active', volume)
+  const [started, setStarted] = useState(false)
+  const beginPractice = useCallback(() => setStarted(true), [])
+  const active = status === 'active' && started
+  const silence = useSilence(active, volume)
   const { pack, detail, install, retry } = useJapanesePack()
   const feedback = silence.state === '音声入力あり' ? classifyVolume(averageVolume) : null
   const volumeAdvice = feedback?.advice ?? ''
   const requesting = status === 'requesting'
 
-  const active = status === 'active'
   const { seconds: elapsed, elapsedMs } = usePracticeTimer(active)
   const { report, reset, onSpeed, finish } = usePracticeReport(active, volume, averageVolume, elapsedMs)
+
+  function prepare() {
+    setStarted(false)
+    void startMicrophone()
+  }
 
   function stop() {
     if (active && limit !== null) finish(limit)
@@ -137,9 +145,11 @@ function App() {
           </svg>
           Speech Motion
         </div>
-        {!active && !report && toggle}
+        {status !== 'active' && !report && toggle}
       </header>
-      {report ? <PracticeReport report={report} reset={reset} /> : active ? (
+      {report ? <PracticeReport report={report} reset={reset} /> : status === 'active' && !started ? (
+        <Countdown onComplete={beginPractice} onCancel={stop} />
+      ) : active ? (
         <main className="practice">
           <div className="status-line">
             <strong>練習中</strong>
@@ -206,7 +216,7 @@ function App() {
             {requesting ? (
               <><p role="status">マイクの使用許可を確認中</p><button className="primary" onClick={stop}>キャンセル</button></>
             ) : (
-              <button className="primary" disabled={limit === null} onClick={startMicrophone}>
+              <button className="primary" disabled={limit === null} onClick={prepare}>
                 <Mic />練習をはじめる
               </button>
             )}
