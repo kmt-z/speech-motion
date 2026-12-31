@@ -1,3 +1,4 @@
+import { HelpTip } from './UsageGuide'
 import { useEffect, useEffectEvent, useState, useRef, type ComponentProps } from 'react'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
@@ -52,7 +53,9 @@ function Calibration({ rawVolume, sensitivity, onChange }: Settings & { rawVolum
   return (
     <div className="calibration">
       <div className="sensitivity">
-        <strong>声量の感度 {sensitivity}%</strong>
+        <strong>声量の感度 {sensitivity}%
+          <HelpTip label="声量の感度">発表時の声に合わせて感度を調整できます。手動調整では、声が小さく判定されるときは右へ、大きく判定されるときは左へ動かしてください。</HelpTip>
+        </strong>
         <button disabled={measuring || sensitivity === 100} onClick={() => change(100)}>標準に戻す</button>
       </div>
       <p aria-live="polite">{measuring ? '発表するときの声で話してください。残り' + remaining + '秒'
