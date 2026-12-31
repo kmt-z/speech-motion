@@ -1,3 +1,5 @@
+import { DotTimer } from './DotTimer'
+import { WaveCharacter } from './WaveCharacter'
 import { PracticeReport } from './PracticeReport.tsx'
 import { usePracticeReport } from './hooks/usePracticeReport'
 import type { Pace } from './practiceReport.ts'
@@ -28,12 +30,13 @@ type TranscriptProps = {
   speaking: boolean
   paused: boolean
   silenceSeconds: number
+  volume: number
   volumeAdvice: string
   scale: number | null
 }
 
 function Transcript({
-  onSpeed, showCaptions, speaking, paused, silenceSeconds, volumeAdvice, scale,
+  onSpeed, showCaptions, speaking, paused, silenceSeconds, volumeAdvice, volume, scale,
 }: TranscriptProps) {
   const { status, confirmed, interim } = useSpeechRecognition()
   const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
@@ -48,7 +51,8 @@ function Transcript({
   return (
     <>
       {/* 非表示中も字幕の履歴と発声時の文字サイズを保持する。 */}
-      <div hidden={!showCaptions}>
+      <div className="stage-slot" hidden={!showCaptions}>
+        {!confirmed && !interim && <p className="prompt">話してみよう</p>}
         <AnimatedCaption
           confirmed={confirmed}
           interim={interim}
@@ -57,35 +61,36 @@ function Transcript({
           ice={silenceSeconds >= 5 ? 'snow' : paused ? 'frozen' : silenceSeconds >= 1 ? 'frost' : undefined}
         />
       </div>
-      {(volumeAdvice || speed) && <p><strong>{volumeAdvice || speed?.advice}</strong></p>}
-      {speed ? (
-        <p>{`推定話速：${speed.rate}文字/分（${speed.label}）`}</p>
-      ) : (
-        <p>{paused ? '話速：一時停止中' : '話速：測定中'}</p>
-      )}
-      <p role="status">{`音声認識：${status}`}</p>
+      <div className="coach">
+        <WaveCharacter volume={volume} />
+        <div>
+          <strong>{volumeAdvice || (paused ? '自分のペースでどうぞ' : speed?.advice)}</strong>
+          <p>{speed ? `推定話速 ${speed.rate}文字/分（${speed.label}）` : paused ? '話速 一時停止中' : '話速 測定中'}</p>
+          <p role="status">音声認識 {status}</p>
+        </div>
+      </div>
     </>
   )
 }
 
-const labels = {
-  idle: '停止中',
-  requesting: '使用許可を確認中',
-  active: '使用中',
-  error: 'エラー',
+function Mic() {
+  return <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="8" y="1" width="8" height="14" rx="4" fill="currentColor" />
+    <path d="M4 11a8 8 0 0 0 16 0M12 19v3M8 22h8" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+  </svg>
 }
 
 function PracticeTimer({ elapsed, limit }: { elapsed: number; limit: number }) {
   const { label, time, tone } = timerDisplay(elapsed, limit)
   return (
     <span className="practice-timer" role="timer" data-tone={tone}>
-      {label} <strong>{time}</strong>
+      {label} <DotTimer time={time} />
     </span>
   )
 }
 
 function App() {
-  const [mode, setMode] = useState('0')
+  const [mode, setMode] = useState('180')
   const [minutes, setMinutes] = useState('3')
   const [seconds, setSeconds] = useState('00')
   const limit = mode === 'custom' ? customLimit(minutes, seconds) : Number(mode)
@@ -95,7 +100,7 @@ function App() {
   const { pack, detail, install, retry } = useJapanesePack()
   const feedback = silence.state === '音声入力あり' ? classifyVolume(averageVolume) : null
   const volumeAdvice = feedback?.advice ?? ''
-  const canStop = status === 'requesting' || status === 'active'
+  const requesting = status === 'requesting'
 
   const active = status === 'active'
   const { seconds: elapsed, elapsedMs } = usePracticeTimer(active)
@@ -106,95 +111,112 @@ function App() {
     stopMicrophone()
   }
 
-  if (report) return <PracticeReport report={report} reset={reset} />
+  const toggle = (
+    <label className="caption-toggle">
+      字幕
+      <input type="checkbox" role="switch" checked={showCaptions}
+        onChange={event => setShowCaptions(event.currentTarget.checked)} />
+    </label>
+  )
+
+  const recognition = (
+    <div className="recognition">
+      <p role="status">{pack === 'ready' ? '日本語音声認識の準備ができました' : packLabels[pack]}</p>
+      {pack === 'missing' && <button onClick={install}>日本語パックをダウンロード</button>}
+      {detail && <p role="alert">{detail}</p>}
+      {(pack === 'failed' || pack === 'installFailed') && <button onClick={retry}>再確認</button>}
+    </div>
+  )
 
   return (
-    <main className="mic-test" lang="ja">
-      <div className="practice-controls">
-        <label className="caption-toggle">
-          字幕
-          <input
-            type="checkbox"
-            role="switch"
-            checked={showCaptions}
-            onChange={event => setShowCaptions(event.currentTarget.checked)}
-          />
-          <span aria-hidden="true">{showCaptions ? 'ON' : 'OFF'}</span>
-        </label>
-        <div className="time-settings">
-          <label>
-            時間
-            <select value={mode} disabled={canStop} onChange={event => setMode(event.target.value)}>
-              <option value="0">自由練習</option>
-              {[1, 3, 5, 10].map(n => <option key={n} value={n * 60}>{n}分</option>)}
-              <option value="custom">カスタム</option>
-            </select>
-          </label>
-          {mode === 'custom' && (
-            <>
-              <label>
-                <input inputMode="numeric" disabled={canStop} value={minutes}
-                  onChange={event => setMinutes(event.target.value)} />
-                分
-              </label>
-              <label>
-                <input inputMode="numeric" disabled={canStop} value={seconds}
-                  onChange={event => setSeconds(event.target.value)} />
-                秒
-              </label>
-            </>
-          )}
+    <div className="app">
+      <header>
+        <div className="brand">
+          <svg width="44" height="38" viewBox="0 0 44 38" aria-hidden="true">
+            <path d="M4 15v8m9-14v20m9-25v30m9-25v20m9-14v8" stroke="var(--accent)" strokeWidth="6.5" strokeLinecap="round" />
+          </svg>
+          Speech Motion
         </div>
-        {limit === null ? (
-          <span role="alert">分と秒は半角数字で、秒は0〜59、合計1秒以上にしてください。</span>
-        ) : (
-          <PracticeTimer elapsed={canStop ? elapsed : 0} limit={limit} />
-        )}
-      </div>
-      <section className="speech" aria-label="日本語音声認識">
-        {pack === 'ready' && status === 'active' ? (
-          <Transcript
-            onSpeed={onSpeed}
-            showCaptions={showCaptions}
-            speaking={silence.state === '音声入力あり'}
-            silenceSeconds={silence.seconds}
-            paused={silence.state === '長時間の沈黙'}
-            volumeAdvice={volumeAdvice}
-            scale={captionScale(feedback?.label)}
-          />
-        ) : (
-          <>
-            {showCaptions && <p className="caption">ここに字幕が表示されます</p>}
-            <p role="status">{`音声認識：${packLabels[pack]}`}</p>
-          </>
-        )}
-        {pack === 'missing' && (
-          <button type="button" onClick={install}>日本語パックをダウンロード</button>
-        )}
-        {detail && <p role="alert">{detail}</p>}
-        {(pack === 'failed' || pack === 'installFailed') && (
-          <button type="button" onClick={retry}>再確認</button>
-        )}
-      </section>
-      <div>
-        <button type="button" disabled={canStop || limit === null} onClick={startMicrophone}>
-          マイク開始
-        </button>
-        <button type="button" disabled={!canStop} onClick={stop}>
-          停止
-        </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <h1>マイク入力テスト</h1>
-      <p role="status">{`マイクの状態：${labels[status]}`}</p>
-      <label htmlFor="level">{`入力レベル（相対値）：${volume} / 100`}</label>
-      <meter id="level" min="0" max="100" value={volume} />
-      <p>{`声量（0.5秒平均）：${feedback?.label ?? '—'}`}</p>
-      {pack !== 'ready' && volumeAdvice && <p>{volumeAdvice}</p>}
-      <p>{`沈黙状態：${silence.state}`}</p>
-      <p>{`沈黙時間：${silence.seconds.toFixed(1)}秒`}</p>
-      <p>日本語の音声認識は端末内で行います。音声は外部に送信しません。</p>
-    </main>
+        {!active && !report && toggle}
+      </header>
+      {report ? <PracticeReport report={report} reset={reset} /> : active ? (
+        <main className="practice">
+          <div className="status-line">
+            <strong>練習中</strong>
+            <PracticeTimer elapsed={elapsed} limit={limit ?? 0} />
+          </div>
+          <section className="speech" aria-label="日本語音声認識">
+            {pack === 'ready' ? (
+              <Transcript onSpeed={onSpeed} showCaptions={showCaptions}
+                speaking={silence.state === '音声入力あり'} silenceSeconds={silence.seconds}
+                paused={silence.state === '長時間の沈黙'} volumeAdvice={volumeAdvice}
+                volume={volume} scale={captionScale(feedback?.label)} />
+            ) : (
+              <div className="coach">
+                <WaveCharacter volume={volume} />
+                <div><strong>{volumeAdvice}</strong>{recognition}</div>
+              </div>
+            )}
+          </section>
+          <div className="live-stats">
+            <span>声量 {feedback?.label ?? '—'}</span>
+            <span>{silence.state} {silence.seconds.toFixed(1)}秒</span>
+          </div>
+          <div className="toolbar">
+            <div className="mic"><Mic />
+              <div className="meter" role="meter" aria-label="マイク入力レベル" aria-valuenow={volume}
+                aria-valuemin={0} aria-valuemax={100} title={`マイク使用中 ${volume} / 100`}>
+                <div style={{ width: volume + '%' }} />
+              </div>
+            </div>
+            {toggle}
+            <button className="end" onClick={stop}>終了</button>
+          </div>
+        </main>
+      ) : (
+        <main className="home">
+          <div className="hero">
+            <WaveCharacter />
+            <p>話し方が、字幕に現れる。</p>
+          </div>
+          <section className="settings">
+            <h1>練習時間</h1>
+            <DotTimer time={limit === null ? '--:--' : timerDisplay(0, limit).time} />
+            <div className="presets" role="group" aria-label="練習時間">
+              {[0, 1, 3, 5, 10].map(n => (
+                <button key={n} disabled={requesting} aria-pressed={mode === String(n * 60)}
+                  onClick={() => setMode(String(n * 60))}>{n ? n + '分' : '自由'}</button>
+              ))}
+            </div>
+            <button className="custom" disabled={requesting} aria-pressed={mode === 'custom'}
+              onClick={() => setMode('custom')}>
+              <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M2 14L14 2l4 4L6 18H2zM11 5l4 4" stroke="currentColor" fill="none" strokeWidth="2" />
+              </svg>カスタム
+            </button>
+            {mode === 'custom' && (
+              <div className="fields">
+                <label><input inputMode="numeric" disabled={requesting} value={minutes}
+                  onChange={event => setMinutes(event.target.value)} />分</label>
+                <label><input inputMode="numeric" disabled={requesting} value={seconds}
+                  onChange={event => setSeconds(event.target.value)} />秒</label>
+              </div>
+            )}
+            {limit === null && <p role="alert">半角数字で秒は0〜59、合計1秒以上にしてください。</p>}
+            {requesting ? (
+              <><p role="status">マイクの使用許可を確認中</p><button className="primary" onClick={stop}>キャンセル</button></>
+            ) : (
+              <button className="primary" disabled={limit === null} onClick={startMicrophone}>
+                <Mic />練習をはじめる
+              </button>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {recognition}
+            <p className="privacy">音声は端末内で処理し、外部に送信しません。</p>
+          </section>
+        </main>
+      )}
+    </div>
   )
 }
 
