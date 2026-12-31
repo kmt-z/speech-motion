@@ -6,7 +6,7 @@ import { WaveCharacter } from './WaveCharacter'
 import { PracticeReport } from './PracticeReport.tsx'
 import { usePracticeReport } from './hooks/usePracticeReport'
 import type { Pace } from './practiceReport.ts'
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import { AnimatedCaption } from './AnimatedCaption'
 import { captionScale } from './captionScale'
 import { useMicrophone } from './hooks/useMicrophone'
@@ -102,10 +102,11 @@ function Mic() {
   </svg>
 }
 
-function PracticeTimer({ elapsed, limit }: { elapsed: number; limit: number }) {
+function PracticeTimer({ elapsed, limit, active }: { elapsed: number; limit: number; active: boolean }) {
   const { label, time, tone } = timerDisplay(elapsed, limit)
+  const alert = active && limit > 0 && elapsed >= limit ? 'ended' : active ? tone : 'normal'
   return (
-    <span className="practice-timer" role="timer" data-tone={tone}>
+    <span className="practice-timer" role="timer" data-tone={tone} data-alert={alert}>
       {label} <DotTimer time={time} />
     </span>
   )
@@ -169,6 +170,7 @@ function FullscreenButton({ target }: { target: RefObject<HTMLDivElement | null>
 function App() {
   const app = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState('0')
+  const [autoStop, setAutoStop] = useState(false)
   const [minutes, setMinutes] = useState('3')
   const [seconds, setSeconds] = useState('00')
   const limit = mode === 'custom' ? customLimit(minutes, seconds) : Number(mode)
@@ -198,6 +200,15 @@ function App() {
     setStarted(false)
     stopMicrophone()
   }
+
+  const stopAtLimit = useEffectEvent(stop)
+  useEffect(() => {
+    if (!active || !autoStop || !limit || limit - elapsed > 1) return
+    // 最後の1秒だけ終了を予約し、一時停止したら予約を取り消す。
+    const remaining = limit * 1000 - elapsedMs()
+    const timeout = window.setTimeout(() => stopAtLimit(), Math.max(0, Math.ceil(remaining)))
+    return () => window.clearTimeout(timeout)
+  }, [active, autoStop, limit, elapsed, elapsedMs])
 
   const toggle = (
     <label className="caption-toggle">
@@ -239,7 +250,7 @@ function App() {
         <main className="practice">
           <div className="status-line">
             <strong>{suspended ? '一時停止中' : '練習中'}</strong>
-            <PracticeTimer elapsed={elapsed} limit={limit ?? 0} />
+            <PracticeTimer elapsed={elapsed} limit={limit ?? 0} active={active} />
           </div>
           <section className="speech" aria-label="日本語音声認識">
             {pack === 'ready' ? (
@@ -308,6 +319,13 @@ function App() {
               </div>
             )}
             {limit === null && <p role="alert">半角数字で秒は0〜59、合計1秒以上にしてください。</p>}
+            {mode !== '0' && (
+              <label className="caption-toggle auto-stop">
+                時間になったら自動終了する
+                <input type="checkbox" role="switch" disabled={requesting} checked={autoStop}
+                  onChange={event => setAutoStop(event.currentTarget.checked)} />
+              </label>
+            )}
             {requesting ? (
               <><p role="status">マイクの使用許可を確認中</p><button className="primary" onClick={stop}>キャンセル</button></>
             ) : (
