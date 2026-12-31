@@ -1,4 +1,4 @@
-﻿import { createVolumeAverage } from '../volume'
+﻿import { adjustVolume, createVolumeAverage } from '../volume'
 import { useEffect, useRef, useState } from 'react'
 
 type Status = 'idle' | 'requesting' | 'active' | 'error'
@@ -35,7 +35,7 @@ function errorMessage(error: unknown) {
   return '音声入力を開始できませんでした。マイクの設定を確認してください。'
 }
 
-// メーター表示用の暫定倍率。声量の判定には使用しない。
+// 入力を0〜100の相対値に変換するための暫定倍率。
 const displayGain = 2
 
 function relativeLevel(samples: Float32Array) {
@@ -45,7 +45,7 @@ function relativeLevel(samples: Float32Array) {
   return Math.min(100, Math.round(rms * displayGain * 100))
 }
 
-export function useMicrophone() {
+export function useMicrophone(sensitivity = 100) {
   const current = useRef<Session | null>(null)
   const [status, setStatus] = useState<Status>('idle')
   const [averageVolume, setAverageVolume] = useState(0)
@@ -131,5 +131,10 @@ export function useMicrophone() {
     }
   }
 
-  return { status, volume, averageVolume, error, startMicrophone, stopMicrophone }
+  return {
+    status, error, startMicrophone, stopMicrophone,
+    rawVolume: volume,
+    volume: adjustVolume(volume, sensitivity),
+    averageVolume: adjustVolume(averageVolume, sensitivity),
+  }
 }

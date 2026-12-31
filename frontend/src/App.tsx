@@ -176,7 +176,8 @@ function App() {
   const [seconds, setSeconds] = useState('00')
   const limit = mode === 'custom' ? customLimit(minutes, seconds) : Number(mode)
   const [showCaptions, setShowCaptions] = useState(true)
-  const { status, volume, averageVolume, error, startMicrophone, stopMicrophone } = useMicrophone()
+  const [sensitivity, setSensitivity] = useState(100)
+  const { status, volume, averageVolume, error, startMicrophone, stopMicrophone } = useMicrophone(sensitivity)
   const [started, setStarted] = useState(false)
   const beginPractice = useCallback(() => setStarted(true), [])
   const active = status === 'active' && started
@@ -341,7 +342,7 @@ function App() {
                 <Mic />{presentation ? '本番をはじめる' : '練習をはじめる'}
               </button>
             )}
-            {!requesting && <MicTest reaction={reaction} />}
+            {!requesting && <MicTest reaction={reaction} sensitivity={sensitivity} onChange={setSensitivity} />}
             {error && <p role="alert">{error}</p>}
             {recognition}
             <p className="privacy">音声は端末内で処理し、外部に送信しません。</p>
