@@ -1,10 +1,20 @@
+import { useState } from 'react'
 import { DotTimer } from './DotTimer'
+import type { ReportSummary } from './hooks/usePracticeReport'
 import { WaveCharacter } from './WaveCharacter'
 import { timerDisplay } from './hooks/usePracticeTimer'
 import { percent, type Report } from './practiceReport.ts'
 
 const clock = (seconds: number) => timerDisplay(seconds, 0).time
 const duration = (ms: number) => ms > 0 && ms < 100 ? '0.1秒未満' : (ms / 1000).toFixed(1) + '秒'
+
+function ReportBar({ value, max }: { value: number; max: number }) {
+  return (
+    <span className="report-bar" aria-hidden="true">
+      <span style={{ width: value / max * 100 + '%' }} />
+    </span>
+  )
+}
 
 function Chart({ values, max, title, end }: {
   values: (number | null)[]; max: number; title: string; end: string
@@ -24,10 +34,90 @@ function Chart({ values, max, title, end }: {
   )
 }
 
-export function PracticeReport({ report: r, reset }: { report: Report; reset: () => void }) {
+function Comparison({ previous, current }: { previous: ReportSummary; current: ReportSummary }) {
+  function row(title: string, key: keyof ReportSummary) {
+    const before = previous[key]
+    const after = current[key]
+    const digits = key === 'volume' ? 1 : 0
+    const display = (value: number | null) => {
+      if (value === null) return '―'
+      if (key === 'elapsed') return value ? clock(value) : '1秒未満'
+      return value.toFixed(digits)
+    }
+    // 表示した値同士の差を使い、丸めによるずれを防ぐ。
+    let change = '―'
+    if (before !== null && after !== null) {
+      const diff = Number(after.toFixed(digits)) - Number(before.toFixed(digits))
+      change = (diff > 0 ? '+' : '') + diff.toFixed(digits) + (key === 'elapsed' ? '秒' : '')
+    }
+    const max = Math.max(1, before ?? 0, after ?? 0, key === 'volume' ? 100 : 0)
+    function bar(label: string, value: number | null) {
+      return (
+        <div className="comparison-bar">
+          <span>{label}</span>
+          {value === null ? <small>未測定</small> : <ReportBar value={value} max={max} />}
+          <strong>{display(value)}</strong>
+        </div>
+      )
+    }
+    return (
+      <section>
+        <h2>{title}<span aria-label={'前回との差 ' + change}>{change}</span></h2>
+        {bar('前回', before)}
+        {bar('今回', after)}
+      </section>
+    )
+  }
+
+  return (
+    <div className="comparison">
+      {row('練習時間', 'elapsed')}
+      {row('平均声量（/100）', 'volume')}
+      {row('平均話速（文字/分）', 'speed')}
+      {row('3秒以上の沈黙（回）', 'pauses')}
+    </div>
+  )
+}
+
+export function PracticeReport({ report: r, previous, reset }: {
+  report: Report; previous: ReportSummary | null; reset: () => void
+}) {
+  const [tab, setTab] = useState(0)
+  return (
+    <main className="report-view">
+      {previous && (
+        <div className="mode-switch" role="tablist" aria-label="練習結果">
+          {['今回の結果', '前回との比較'].map((title, index) => (
+            <button key={title} role="tab" id={'report-tab-' + index}
+              aria-controls="report-panel" aria-selected={tab === index}
+              tabIndex={tab === index ? 0 : -1} onClick={() => setTab(index)}
+              onKeyDown={event => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                event.preventDefault()
+                const next = 1 - index
+                setTab(next)
+                document.getElementById('report-tab-' + next)?.focus()
+              }}>
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
+      <div id="report-panel" role={previous ? 'tabpanel' : undefined}
+        aria-labelledby={previous ? 'report-tab-' + tab : undefined}>
+        {previous && tab === 1
+          ? <Comparison previous={previous} current={r} />
+          : <CurrentReport report={r} />}
+      </div>
+      <button className="primary" onClick={reset}>もう一度練習する</button>
+    </main>
+  )
+}
+
+function CurrentReport({ report: r }: { report: Report }) {
   const end = r.elapsed ? clock(r.elapsed) : '1秒未満'
   return (
-    <main className="results">
+    <div className="results">
       <section className="summary">
         <h1>練習結果</h1>
         <DotTimer time={clock(r.elapsed)} />
@@ -49,8 +139,8 @@ export function PracticeReport({ report: r, reset }: { report: Report; reset: ()
             <p>発声中の相対値</p>
             {r.distribution.map(({ label, ms }) => (
               <div className="level-share" key={label}>
-                {label}<meter aria-label={label} value={ms} max={r.voiceMs} />
-                {percent(ms, r.voiceMs)}
+                {label}<ReportBar value={ms} max={r.voiceMs} />
+                <span>{percent(ms, r.voiceMs)}</span>
               </div>
             ))}
             <Chart values={r.series.map(s => s.volume)} max={100} title="声量の変化" end={end} />
@@ -67,7 +157,6 @@ export function PracticeReport({ report: r, reset }: { report: Report; reset: ()
         <h2>沈黙</h2>
         <p>3秒以上の沈黙 {r.pauses}回 最長 {duration(r.longest)}</p>
       </article>
-      <button className="primary" onClick={reset}>もう一度練習する</button>
-    </main>
+    </div>
   )
 }

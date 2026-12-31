@@ -189,7 +189,7 @@ function App() {
   const requesting = status === 'requesting'
 
   const { seconds: elapsed, elapsedMs } = usePracticeTimer(started, suspended)
-  const { report, reset, onSpeed, finish } = usePracticeReport(started, suspended, volume, averageVolume, elapsedMs)
+  const { report, previous, reset, onSpeed, finish } = usePracticeReport(started, suspended, volume, averageVolume, elapsedMs)
 
   function prepare() {
     setStarted(false)
@@ -245,7 +245,7 @@ function App() {
         )}
         {started && document.fullscreenEnabled && <FullscreenButton target={app} />}
       </header>
-      {report ? <PracticeReport report={report} reset={reset} /> : status === 'active' && !started ? (
+      {report ? <PracticeReport report={report} previous={previous} reset={reset} /> : status === 'active' && !started ? (
         <Countdown onComplete={beginPractice} onCancel={stop} />
       ) : started ? (
         <main className={presentation ? 'practice presentation' : 'practice'}>
