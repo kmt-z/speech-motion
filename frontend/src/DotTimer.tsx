@@ -9,16 +9,15 @@ const digits = [
 ]
 
 export const DotTimer = memo(function DotTimer({ time }: { time: string }) {
-  const width = time.length * 6 - 1 - (time.includes(':') ? 4 : 0)
   let x = 0
   const dots = Array.from(time, char => {
-    const colon = char === ':'
-    const rows = colon ? [0,0,16,0,16,0,0] : char === '＋' ? [0,4,4,31,4,4,0] :
+    const narrow = char === ':' || char === '.'
+    const rows = char === '.' ? [0,0,0,0,0,0,16] : char === ':' ? [0,0,16,0,16,0,0] : char === '＋' || char === '+' ? [0,4,4,31,4,4,0] :
       char === '-' ? [0,0,0,31,0,0,0] : digits[Number(char)]
     const start = x
-    x += colon ? 2 : 6
+    x += narrow ? 2 : 6
     return rows.map((row, y) => [16,8,4,2,1].map((bit, i) =>
       row & bit ? <circle key={i} cx={start + i + .5} cy={y + .5} r=".445" /> : null))
   })
-  return <svg className="digits" role="img" aria-label={time} viewBox={`0 0 ${width} 7`} fill="currentColor">{dots}</svg>
+  return <svg className="digits" role="img" aria-label={time} viewBox={`0 0 ${x - 1} 7`} fill="currentColor">{dots}</svg>
 })

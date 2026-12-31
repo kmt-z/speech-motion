@@ -574,15 +574,65 @@ button[aria-pressed="true"], .end { color: white; background: #131210; }
 .end::before { content: ""; width: .8em; height: .8em; background: white; border-radius: 2px; }
 /* 結果 */
 .results { align-items: start; row-gap: 24px; }
-.results .primary { grid-column: 1 / -1; }
+.report-view { padding: 4vh 0; }
+.report-view .results { padding: 0; }
+.report-view .primary { margin: 24px auto 0; max-width: 550px; }
+.report-view [role="tab"] { background: transparent; padding: 0 4px; }
+.report-view [aria-selected="true"] { background: #131210; color: white; }
 .summary .wave { width: min(52%, 200px); margin: 22px auto 12px; }
 .advice, .practice-report { text-align: left; }
 h2, figure div, .level-share { display: flex; align-items: center; justify-content: space-between; }
 h2 { font-size: clamp(19px, 2vw, 24px); margin: 16px 0 6px; }
 .practice-report h2 { border-top: 2px solid; padding-top: 10px; }
-.level-share { display: grid; grid-template-columns: 7em 1fr 4em; gap: 6px; font-size: 14px; }
-.level-share meter { width: 100%; height: 20px; min-width: 0; }
-meter::-webkit-meter-optimum-value { background: var(--accent); }
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 16px 7%;
+  font-variant-numeric: tabular-nums;
+}
+.comparison h2 {
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 2px solid;
+  padding-top: 12px;
+  font-size: clamp(16px, 2vw, 22px);
+}
+.comparison-bar {
+  display: grid;
+  grid-template-columns: auto 1fr 5em;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: clamp(14px, 1.6vw, 18px);
+  text-align: left;
+}
+.comparison-bar strong { text-align: right; }
+.comparison-bar small { color: #57534f; }
+.practice-report h2 { flex-wrap: wrap; gap: 6px; }
+.report-bar {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e5e0da;
+  color: var(--accent);
+}
+.report-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.comparison-bar:first-of-type .report-bar { color: #77736e; }
+.level-share {
+  display: grid;
+  grid-template-columns: 6.2em 1fr 4.5em;
+  gap: 8px;
+  margin-block: 9px;
+  font-size: 14px;
+}
+.level-share > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.level-share .report-bar { height: 10px; }
 figure { margin: 14px 0; }
 .graph { display: block; height: 81px; width: 100%; color: #ef5000; }
 @media (max-width: 760px) {
