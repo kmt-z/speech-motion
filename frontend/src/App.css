@@ -1,0 +1,628 @@
+.speech {
+  container-type: inline-size;
+  width: min(100%, 54rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.speech p + p {
+  margin-top: 0.5rem;
+}
+
+.speech .caption {
+  box-sizing: border-box;
+  height: clamp(200px, 100svh - 410px, 56svh);
+  min-height: 3.6em;
+  padding: 0.24em 0.32em;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-content: safe center;
+  text-align: center;
+  text-wrap: balance;
+  color: #181614;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-size: clamp(32px, min(13vw, 10svh), 80px);
+  font-weight: 900;
+  line-height: 1.34;
+}
+
+
+.caption-letter {
+  display: inline-block;
+  white-space: pre;
+  padding-inline: 0.035em;
+  color: #000;
+  -webkit-text-stroke: 0.15em #fff;
+  paint-order: stroke fill;
+  text-shadow: 0.045em 0.095em 0 var(--caption-shadow, #61d5ff);
+  transform-origin: 50% 65%;
+}
+
+/* 絵文字の濃さは保ち、文字・縁取り・影だけをまとめて薄くする。 */
+[data-scale="0.5"] .caption-letter {
+  color: #fff;
+  -webkit-text-stroke-color: #a2a8b1;
+  --caption-shadow: #828a96;
+  opacity: 0.1;
+}
+
+[data-scale="0.75"] .caption-letter {
+  color: #666;
+  opacity: 0.55;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+[data-scale="1"] .caption-letter {
+  color: #fff;
+  -webkit-text-stroke-color: #15110e;
+  text-shadow: none;
+}
+
+.caption-stage:not([data-ice]) [data-scale="1"] .caption-letter {
+  filter: drop-shadow(.04em .065em 0 var(--accent));
+}
+
+[data-scale="1.5"] .caption-letter {
+  color: #ffed23;
+  -webkit-text-stroke-color: #4a2105;
+  --caption-shadow: #ff8500;
+}
+
+[data-scale="2"] .caption-letter {
+  color: #ff3844;
+  -webkit-text-stroke-color: #580519;
+  --caption-shadow: #ffdc21;
+}
+
+/* 最大倍率の文字も収め、スクロールバーの出入りによる改行を防ぐ。 */
+.speech div.caption {
+  scrollbar-gutter: stable both-edges;
+  overflow-anchor: none;
+}
+
+.caption-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.loud-effect {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.loud-effect > div {
+  position: absolute;
+  inset: 0;
+}
+
+.caption-mark {
+  display: inline-block;
+  vertical-align: middle;
+  font: clamp(22px, 0.72em, 88px)/1 "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  margin-inline: 0.08em;
+  transform-origin: bottom center;
+}
+
+.caption-ending {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* 声量による回転と振動は外側、話速による変形は内側で行う。 */
+.speed-glyph {
+  paint-order: stroke fill;
+  position: relative;
+  display: inline-block;
+  transition: transform 220ms ease-out, filter 220ms ease-out,
+    scale 650ms ease-in-out, margin-inline 650ms ease-in-out;
+}
+
+.speed-lines {
+  display: none;
+  position: absolute;
+  width: 0.94em;
+  right: -0.52em;
+  top: 24%;
+  pointer-events: none;
+  stroke-linecap: round;
+}
+
+.caption-letter:has(.speed-lines) {
+  position: relative;
+}
+
+.caption[data-pace^="fast"] > div > span:last-child .speed-glyph {
+  transform: skewX(-13deg);
+}
+
+.caption[data-pace="fastest"] > div > span:last-child .speed-glyph {
+  transform: skewX(-21deg) scaleX(0.8);
+  filter: drop-shadow(0.09em 0 #32daff99) drop-shadow(0.17em 0 #279cff55);
+}
+
+.caption[data-pace^="fast"] > div > span:last-child .speed-lines {
+  display: block;
+  animation: speed-streak 480ms ease-out infinite alternate;
+}
+
+.caption[data-pace="fast"] .speed-extra {
+  display: none;
+}
+
+.caption[data-pace="fastest"] .speed-lines {
+  animation-duration: 260ms;
+  width: 1.12em;
+}
+
+/* 横に伸ばした幅の半分ずつを左右に確保する。 */
+.caption[data-pace="slow"] > div > span:last-child .speed-glyph {
+  scale: 1.2 1;
+  margin-inline: 0.1em;
+}
+
+.caption[data-pace="slowest"] > div > span:last-child .speed-glyph {
+  scale: 1.5 1;
+  margin-inline: 0.25em;
+}
+
+.caption-stage {
+  --turtle-size: clamp(32px, 6svh, 54px);
+}
+
+.caption[data-pace^="fast"],
+.caption[data-pace="slowest"] {
+  padding-bottom: calc(var(--turtle-size) + 20px);
+}
+
+.cheetah-track,
+.turtle-track {
+  position: absolute;
+  inset: auto calc(var(--turtle-size) + 16px) 8px 12px;
+  font-size: var(--turtle-size);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.turtle-track span {
+  display: inline-block;
+}
+
+@keyframes speed-streak {
+  from { transform: translateX(0.09em); }
+  to { transform: translateX(-0.11em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speed-glyph { transition: none; }
+  .caption[data-pace^="fast"] > div > span:last-child .speed-lines { animation: none; }
+}
+
+.cheetah {
+  display: inline-block;
+  position: relative;
+}
+
+.cheetah-wind {
+  position: absolute;
+  left: 105%;
+  top: 20%;
+  font-size: 0.55em;
+}
+
+.cheetah.sprint {
+  text-shadow: 0.32em 0 #34ceff77, 0.64em 0 #34ceff40;
+}
+
+.cheetah.sprint::after {
+  content: "";
+  position: absolute;
+  left: 85%;
+  top: 55%;
+  width: 1.8em;
+  height: 0.05em;
+  background: #34ceff;
+  box-shadow: 0.4em -0.15em #34ceff, -0.1em 0.14em #ffcd37;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .speed-glyph[data-dash="fast"] {
+    animation: glyph-slide 220ms ease-out;
+  }
+
+  .speed-glyph[data-dash="fastest"] {
+    animation: glyph-dash 175ms ease-out;
+  }
+
+  .cheetah {
+    animation: running-step 300ms ease-in-out infinite alternate;
+  }
+
+  .cheetah.sprint {
+    animation: running-step 130ms ease-in-out infinite alternate,
+      sprint-launch 1.47s ease-in-out infinite;
+  }
+}
+
+@keyframes glyph-slide {
+  from { translate: 0.85em 0; opacity: 0.25; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes glyph-dash {
+  0% { translate: 1.4em 0; scale: 1.55 0.88; opacity: 0.2; }
+  70% { translate: -0.05em 0; scale: 0.89 1.04; opacity: 1; }
+  100% { translate: 0 0; scale: 1; }
+}
+
+@keyframes running-step {
+  from { translate: 0 0; rotate: -3deg; }
+  to { translate: 0 -0.12em; rotate: 3deg; }
+}
+
+@keyframes sprint-launch {
+  0%, 75%, 100% { scale: 1; }
+  17% { scale: 0.88 0.8; }
+  28% { scale: 1.36 0.9; }
+}
+
+/* 霜の色は字幕だけに重ね、声量ごとの元の配色を保持する。 */
+.caption-stage[data-ice] .caption-letter {
+  color: #b4eeff;
+  -webkit-text-stroke: 0.09em #22668e;
+  text-shadow: 0.03em 0.06em 0 #75d7ff;
+  transition: color 1.6s, -webkit-text-stroke-color 1.6s, text-shadow 1.6s;
+}
+
+.caption-stage:is([data-ice="frozen"], [data-ice="snow"]) .caption-letter {
+  color: #eaffff;
+  opacity: 1;
+  text-shadow: 0 0.045em #82e4fc, 0 0.085em #358bbf;
+  transition: color 0.4s, opacity 0.4s;
+}
+
+.caption-stage:is([data-ice="frozen"], [data-ice="snow"]) .speed-glyph::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% -0.08em;
+  height: 0.32em;
+  background: linear-gradient(115deg, #56bded, #eeffff 42%, #69cffa 55%, #ccf7ff);
+  clip-path: polygon(0 0, 100% 0, 88% 59%, 79% 12%, 65% 100%, 50% 13%, 26% 27%, 18% 73%);
+  transform-origin: top;
+  animation: ice-grow 2s ease-out both;
+  pointer-events: none;
+}
+
+.ice-overlay,
+.ice-snow,
+.ice-shards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ice-overlay {
+  border-radius: 14px;
+  transition: box-shadow 180ms;
+}
+
+[data-ice] .ice-overlay {
+  box-shadow: inset 0 0 30px #91e3ff80;
+  transition-duration: 1.8s;
+}
+
+[data-ice="snow"] .ice-overlay {
+  box-shadow: inset 0 0 50px #78dcffbb, inset 0 0 12px #e4ffff;
+}
+
+.ice-snow span {
+  position: absolute;
+  top: -10%;
+  color: #efffff;
+  text-shadow: 0 1px 3px #2383c3;
+  animation: snowfall linear infinite;
+}
+
+.ice-shards span {
+  position: absolute;
+  width: clamp(14px, 2vw, 30px);
+  aspect-ratio: 0.8;
+  background: linear-gradient(65deg, #48b7ef 36%, #bbfaff 37% 68%, white 69%);
+  clip-path: polygon(0 22%, 81% 0, 100% 58%, 32% 100%);
+}
+
+@keyframes ice-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes snowfall {
+  from { transform: translate(0, 0) rotate(0); }
+  to { transform: translate(-22px, max(76svh, 180px)) rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption-stage[data-ice] .speed-glyph::after,
+  .ice-snow span { animation: none; }
+  .ice-snow span { top: 3%; }
+}
+
+.caption-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.caption-toggle input {
+  appearance: none;
+  margin: 0;
+  padding: 3px;
+  width: 46px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: #737887;
+  cursor: inherit;
+}
+
+.caption-toggle input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+}
+
+.caption-toggle input:checked {
+  background: var(--accent);
+}
+
+.caption-toggle input:checked::before {
+  transform: translateX(20px);
+}
+
+.caption-toggle input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.practice-timer[data-tone="warning"] {
+  background: #ffdf54;
+  color: #422e00;
+}
+
+.practice-timer[data-tone="urgent"] {
+  background: #be1831;
+  color: white;
+}
+
+/* 共通 */
+.app {
+  max-width: 1220px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 42px);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+header, .brand, .status-line, .practice-timer, .primary, .custom, .end, .mic, .toolbar, .coach, .live-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header, .status-line, .toolbar { justify-content: space-between; }
+.brand {
+  font: 950 clamp(20px, 2.7vw, 32px)/1 system-ui, sans-serif;
+  letter-spacing: -.055em;
+  gap: .34em;
+}
+.brand svg { width: 1.35em; }
+.digits { width: 88%; max-width: 356px; display: block; margin: 22px auto; }
+.wave { display: block; width: 100%; max-width: 480px; margin: auto; overflow: visible; }
+.wave rect { transition: y .12s, height .12s; }
+.wave g { transition: opacity .15s; }
+.primary {
+  justify-content: center;
+  border-radius: 100px;
+  width: 100%;
+  max-width: 430px;
+  padding: 17px 12px;
+  margin: 22px auto 14px;
+  background: var(--accent);
+  color: #100d09;
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 900;
+}
+.primary:hover { background: #ff792d; }
+h1 { font-size: clamp(24px, 3vw, 36px); font-weight: 900; }
+.home, .results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  text-align: center;
+  column-gap: 7%;
+  padding: 4vh 0;
+  flex: 1;
+}
+.hero p { font-size: clamp(17px, 2vw, 23px); font-weight: 800; letter-spacing: .04em; margin-top: 16px; }
+.settings { width: min(100%, 430px); margin: auto; }
+.presets { display: flex; justify-content: space-between; margin-top: 32px; }
+.presets button, .custom {
+  border-radius: 99px;
+  padding: 8px clamp(9px, 1.35vw, 18px);
+  font-size: clamp(16px, 2vw, 20px);
+  min-height: 44px;
+}
+.presets button:hover, .custom:hover { box-shadow: inset 0 0 0 2px black; }
+button[aria-pressed="true"], .end { color: white; background: #131210; }
+.custom { margin: 10px auto; gap: 7px; font-size: 16px; }
+.fields input {
+  width: 4.3em;
+  border-radius: 12px;
+  border: 1px solid #817b77;
+  margin: 6px;
+  padding: 6px;
+  text-align: center;
+}
+.recognition, .privacy, .coach p, .live-stats, .practice-report p, figcaption, figure div {
+  font-size: 14px;
+  color: #57534f;
+}
+.recognition button { text-decoration: underline; min-height: 44px; }
+.privacy { margin-top: 3px; }
+/* 練習 */
+.practice, .speech {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+.status-line { width: 100%; margin: 4px 0; font-size: clamp(15px, 2vw, 22px); }
+.status-line strong::before {
+  content: "";
+  display: inline-block;
+  width: .7em;
+  height: .7em;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: .45em;
+}
+.practice-timer { padding: 6px 9px; border-radius: 10px; font-weight: 800; white-space: nowrap; }
+.practice-timer .digits { width: clamp(86px, 19vw, 150px); margin: 0; }
+.stage-slot { position: relative; width: 100%; }
+.coach { justify-content: center; padding: 8px 0; max-width: 100%; }
+.coach .wave { width: min(30vw, 145px); flex-shrink: 0; margin: 0; }
+.coach:only-child, .stage-slot[hidden] + .coach { flex-direction: column; text-align: center; }
+.coach:only-child .wave, .stage-slot[hidden] + .coach .wave { width: min(55vw, 320px); }
+.coach strong { font-size: clamp(18px, 2.2vw, 26px); }
+.live-stats { justify-content: center; flex-wrap: wrap; gap: 0 14px; }
+.toolbar {
+  margin-top: 12px;
+  background: #fff;
+  width: min(100%, 550px);
+  border-radius: 60px;
+  box-shadow: 0 5px 22px #35220716, 0 1px 4px #35220720;
+  padding: 10px 12px 10px 24px;
+  gap: 6px;
+}
+.meter, .graph {
+  mask-image: radial-gradient(circle, black 45%, transparent 50%);
+  mask-size: 9px 9px;
+}
+.meter { width: 90px; height: 27px; background: #ddd; }
+.meter div { height: 100%; background: var(--accent); transition: width .1s; }
+.end { justify-content: center; border-radius: 40px; padding: 12px 30px; font-size: 18px; }
+.end::before { content: ""; width: .8em; height: .8em; background: white; border-radius: 2px; }
+/* 結果 */
+.results { align-items: start; row-gap: 24px; }
+.results .primary { grid-column: 1 / -1; }
+.summary .wave { width: min(52%, 200px); margin: 22px auto 12px; }
+.advice, .practice-report { text-align: left; }
+h2, figure div, .level-share { display: flex; align-items: center; justify-content: space-between; }
+h2 { font-size: clamp(19px, 2vw, 24px); margin: 16px 0 6px; }
+.practice-report h2 { border-top: 2px solid; padding-top: 10px; }
+.level-share { display: grid; grid-template-columns: 7em 1fr 4em; gap: 6px; font-size: 14px; }
+.level-share meter { width: 100%; height: 20px; min-width: 0; }
+meter::-webkit-meter-optimum-value { background: var(--accent); }
+figure { margin: 14px 0; }
+.graph { display: block; height: 81px; width: 100%; color: #ef5000; }
+@media (max-width: 760px) {
+  .home, .results { grid-template-columns: minmax(0, 1fr); padding: 18px 0 0; }
+  .hero .wave { width: min(86%, 40svh); }
+  .hero p { font-size: 15px; margin: 4px 0 18px; }
+  .digits { margin: 15px auto; max-width: 300px; }
+  .presets { margin-top: 18px; }
+  .presets button { flex: 1; }
+  .primary { margin-top: 12px; padding: 14px 8px; }
+  .toolbar { padding: 8px 10px; }
+  .end { padding: 10px 18px; }
+  .meter { width: 45px; }
+  .mic, .end, .practice-timer { gap: 6px; }
+}
+@media (max-width: 380px) {
+  .meter { width: 27px; }
+  .brand { font-size: 17px; }
+  .presets button { padding-inline: 6px; }
+  .end { padding-inline: 12px; }
+  .practice-timer { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave rect, .wave g, .meter div { transition: none; }
+}
+
+.countdown {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(16px, 4svh, 40px);
+  padding-block: 24px;
+}
+
+.countdown-face {
+  height: min(34svh, 62vw);
+  display: grid;
+  place-items: center;
+  font: 950 min(21vw, 19svh)/1 system-ui, sans-serif;
+  letter-spacing: -.055em;
+  color: var(--accent);
+}
+
+.countdown-face .digits {
+  width: auto;
+  height: min(34svh, 62vw);
+  margin: 0;
+  color: var(--text-h);
+}
+
+.countdown-wave { width: min(38vw, 23svh, 190px); }
+
+.countdown button {
+  background: white;
+  border: 2px solid currentColor;
+  border-radius: 40px;
+  padding: 10px 28px;
+}
+
+.app:fullscreen {
+  max-width: none;
+  overflow: auto;
+  background: radial-gradient(#ddd9d4 .8px, transparent 1px) center / 17px 17px #fffefa;
+}
+
+.app:fullscreen .speech { width: min(100%, 80rem); }
+.app:fullscreen .caption { font-size: clamp(32px, min(14vw, 11svh), 108px); }
+
+.fullscreen-control { position: relative; }
+.fullscreen-control button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid currentColor;
+}
+.fullscreen-control button:hover { background: var(--accent); }
+.fullscreen-control p {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  width: min(75vw, 18rem);
+  padding: 8px;
+  background: white;
+  font-size: 14px;
+}
