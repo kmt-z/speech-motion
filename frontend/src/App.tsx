@@ -170,6 +170,7 @@ function FullscreenButton({ target }: { target: RefObject<HTMLDivElement | null>
 function App() {
   const app = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState('0')
+  const [presentation, setPresentation] = useState(false)
   const [autoStop, setAutoStop] = useState(false)
   const [minutes, setMinutes] = useState('3')
   const [seconds, setSeconds] = useState('00')
@@ -238,7 +239,7 @@ function App() {
         </div>
         {!started && status !== 'active' && !report && (
           <div className="home-tools">
-            {toggle}
+            {!presentation && toggle}
             {!requesting && <UsageGuide />}
           </div>
         )}
@@ -247,12 +248,13 @@ function App() {
       {report ? <PracticeReport report={report} reset={reset} /> : status === 'active' && !started ? (
         <Countdown onComplete={beginPractice} onCancel={stop} />
       ) : started ? (
-        <main className="practice">
+        <main className={presentation ? 'practice presentation' : 'practice'}>
           <div className="status-line">
-            <strong>{suspended ? '一時停止中' : '練習中'}</strong>
+            <strong>{suspended ? '一時停止中' : presentation ? '本番モード' : '練習中'}</strong>
             <PracticeTimer elapsed={elapsed} limit={limit ?? 0} active={active} />
           </div>
-          <section className="speech" aria-label="日本語音声認識">
+          {/* 本番中も話速の計測を続けるため、Transcript は残す。 */}
+          <section className="speech" hidden={presentation} aria-label="日本語音声認識">
             {pack === 'ready' ? (
               <Transcript suspended={suspended} onSpeed={onSpeed} showCaptions={showCaptions}
                 speaking={silence.state === '音声入力あり'} silenceSeconds={silence.seconds}
@@ -269,18 +271,18 @@ function App() {
             <div role="status" className="pause-status">
               {error || (requesting ? 'マイクの使用許可を確認中' : 'マイクと計測を停止しています')}
             </div>
-          ) : <div className="live-stats">
+          ) : !presentation && <div className="live-stats">
             <span>声量 {feedback?.label ?? '—'}</span>
             <span>{silence.state} {silence.seconds.toFixed(1)}秒</span>
           </div>}
           <div className="toolbar">
-            <div className="mic"><Mic />
+            {!presentation && <div className="mic"><Mic />
               <div className="meter" role="meter" aria-label="マイク入力レベル" aria-valuenow={volume}
                 aria-valuemin={0} aria-valuemax={100} title={suspended ? 'マイク停止中' : `マイク使用中 ${volume} / 100`}>
                 <div style={{ width: volume + '%' }} />
               </div>
-            </div>
-            {toggle}
+            </div>}
+            {!presentation && toggle}
             <button className="pause-control" disabled={requesting}
               onClick={suspended ? startMicrophone : stopMicrophone}>
               <span aria-hidden="true">{suspended ? '▶' : 'Ⅱ'}</span>
@@ -296,6 +298,12 @@ function App() {
             <p>話し方が、字幕に現れる。</p>
           </div>
           <section className="settings">
+            <div className="mode-switch" role="group" aria-label="モード選択">
+              <button disabled={requesting} aria-pressed={!presentation}
+                onClick={() => setPresentation(false)}>練習モード</button>
+              <button disabled={requesting} aria-pressed={presentation}
+                onClick={() => setPresentation(true)}>本番モード</button>
+            </div>
             <h1>練習時間</h1>
             <DotTimer time={limit === null ? '--:--' : timerDisplay(0, limit).time} />
             <div className="presets" role="group" aria-label="練習時間">
@@ -330,7 +338,7 @@ function App() {
               <><p role="status">マイクの使用許可を確認中</p><button className="primary" onClick={stop}>キャンセル</button></>
             ) : (
               <button className="primary" disabled={limit === null} onClick={prepare}>
-                <Mic />練習をはじめる
+                <Mic />{presentation ? '本番をはじめる' : '練習をはじめる'}
               </button>
             )}
             {!requesting && <MicTest reaction={reaction} />}
