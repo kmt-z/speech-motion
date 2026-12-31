@@ -1,3 +1,4 @@
+import { MicTest } from './MicTest'
 import { UsageGuide } from './UsageGuide'
 import { Countdown } from './Countdown'
 import { DotTimer } from './DotTimer'
@@ -166,7 +167,7 @@ function FullscreenButton({ target }: { target: RefObject<HTMLDivElement | null>
 
 function App() {
   const app = useRef<HTMLDivElement>(null)
-  const [mode, setMode] = useState('180')
+  const [mode, setMode] = useState('0')
   const [minutes, setMinutes] = useState('3')
   const [seconds, setSeconds] = useState('00')
   const limit = mode === 'custom' ? customLimit(minutes, seconds) : Number(mode)
@@ -301,6 +302,7 @@ function App() {
                 <Mic />練習をはじめる
               </button>
             )}
+            {!requesting && <MicTest reaction={reaction} />}
             {error && <p role="alert">{error}</p>}
             {recognition}
             <p className="privacy">音声は端末内で処理し、外部に送信しません。</p>
