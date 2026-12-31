@@ -1,3 +1,4 @@
+import { UsageGuide } from './UsageGuide'
 import { Countdown } from './Countdown'
 import { DotTimer } from './DotTimer'
 import { WaveCharacter } from './WaveCharacter'
@@ -219,7 +220,12 @@ function App() {
           </svg>
           Speech Motion
         </div>
-        {status !== 'active' && !report && toggle}
+        {status !== 'active' && !report && (
+          <div className="home-tools">
+            {toggle}
+            {!requesting && <UsageGuide />}
+          </div>
+        )}
         {active && document.fullscreenEnabled && <FullscreenButton target={app} />}
       </header>
       {report ? <PracticeReport report={report} reset={reset} /> : status === 'active' && !started ? (
