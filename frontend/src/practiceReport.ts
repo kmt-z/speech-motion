@@ -79,6 +79,13 @@ export function createReport() {
       update(time)
       pace = value
     },
+    pause(time: number) {
+      update(time)
+      // 停止前後の短い間を、ひと続きの長い沈黙として数えない。
+      endQuiet(time)
+      level = null
+      pace = null
+    },
     finish(time: number, limit: number) {
       update(time)
       if (time > series.length * 1000) sample(time)

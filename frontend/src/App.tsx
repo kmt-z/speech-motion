@@ -45,6 +45,7 @@ type TranscriptProps = {
   onSpeed: (pace: Pace) => void
   showCaptions: boolean
   speaking: boolean
+  suspended: boolean
   paused: boolean
   silenceSeconds: number
   volume: number
@@ -53,10 +54,10 @@ type TranscriptProps = {
 }
 
 function Transcript({
-  onSpeed, showCaptions, speaking, paused, silenceSeconds, volumeAdvice, volume, scale,
+  onSpeed, showCaptions, speaking, suspended, paused, silenceSeconds, volumeAdvice, volume, scale,
 }: TranscriptProps) {
-  const { status, confirmed, interim } = useSpeechRecognition()
-  const speed = useSpeechSpeed(confirmed, interim, speaking, paused)
+  const { status, confirmed, interim } = useSpeechRecognition(suspended)
+  const speed = useSpeechSpeed(confirmed, interim, speaking, paused || suspended)
 
   const expression = reaction(scale, silenceSeconds, speed?.label)
   const advice = expression === 'listening' ? '自分のペースでどうぞ'
@@ -83,12 +84,12 @@ function Transcript({
         />
       </div>
       <div className="coach">
-        <WaveCharacter volume={volume} expression={expression} />
-        <div>
+        <WaveCharacter volume={volume} expression={suspended ? 'sleepy' : expression} />
+        {suspended ? <strong>一時停止中</strong> : <div>
           <strong>{advice}</strong>
           <p>{speed ? `推定話速 ${speed.rate}文字/分（${speed.label}）` : paused ? '話速 一時停止中' : '話速 測定中'}</p>
           <p role="status">音声認識 {status}</p>
-        </div>
+        </div>}
       </div>
     </>
   )
@@ -176,14 +177,16 @@ function App() {
   const [started, setStarted] = useState(false)
   const beginPractice = useCallback(() => setStarted(true), [])
   const active = status === 'active' && started
+  // マイク再取得中や許可が拒否された場合も、練習の記録は残す。
+  const suspended = started && !active
   const silence = useSilence(active, volume)
   const { pack, detail, install, retry } = useJapanesePack()
   const feedback = silence.state === '音声入力あり' ? classifyVolume(averageVolume) : null
   const volumeAdvice = feedback?.advice ?? ''
   const requesting = status === 'requesting'
 
-  const { seconds: elapsed, elapsedMs } = usePracticeTimer(active)
-  const { report, reset, onSpeed, finish } = usePracticeReport(active, volume, averageVolume, elapsedMs)
+  const { seconds: elapsed, elapsedMs } = usePracticeTimer(started, suspended)
+  const { report, reset, onSpeed, finish } = usePracticeReport(started, suspended, volume, averageVolume, elapsedMs)
 
   function prepare() {
     setStarted(false)
@@ -191,7 +194,8 @@ function App() {
   }
 
   function stop() {
-    if (active && limit !== null) finish(limit)
+    if (started && limit !== null) finish(limit)
+    setStarted(false)
     stopMicrophone()
   }
 
@@ -221,47 +225,56 @@ function App() {
           </svg>
           Speech Motion
         </div>
-        {status !== 'active' && !report && (
+        {!started && status !== 'active' && !report && (
           <div className="home-tools">
             {toggle}
             {!requesting && <UsageGuide />}
           </div>
         )}
-        {active && document.fullscreenEnabled && <FullscreenButton target={app} />}
+        {started && document.fullscreenEnabled && <FullscreenButton target={app} />}
       </header>
       {report ? <PracticeReport report={report} reset={reset} /> : status === 'active' && !started ? (
         <Countdown onComplete={beginPractice} onCancel={stop} />
-      ) : active ? (
+      ) : started ? (
         <main className="practice">
           <div className="status-line">
-            <strong>練習中</strong>
+            <strong>{suspended ? '一時停止中' : '練習中'}</strong>
             <PracticeTimer elapsed={elapsed} limit={limit ?? 0} />
           </div>
           <section className="speech" aria-label="日本語音声認識">
             {pack === 'ready' ? (
-              <Transcript onSpeed={onSpeed} showCaptions={showCaptions}
+              <Transcript suspended={suspended} onSpeed={onSpeed} showCaptions={showCaptions}
                 speaking={silence.state === '音声入力あり'} silenceSeconds={silence.seconds}
                 paused={silence.state === '長時間の沈黙'} volumeAdvice={volumeAdvice}
                 volume={volume} scale={captionScale(feedback?.label)} />
             ) : (
               <div className="coach">
-                <WaveCharacter volume={volume} expression={reaction(captionScale(feedback?.label), silence.seconds)} />
+                <WaveCharacter volume={volume} expression={suspended ? 'sleepy' : reaction(captionScale(feedback?.label), silence.seconds)} />
                 <div><strong>{volumeAdvice}</strong>{recognition}</div>
               </div>
             )}
           </section>
-          <div className="live-stats">
+          {suspended ? (
+            <div role="status" className="pause-status">
+              {error || (requesting ? 'マイクの使用許可を確認中' : 'マイクと計測を停止しています')}
+            </div>
+          ) : <div className="live-stats">
             <span>声量 {feedback?.label ?? '—'}</span>
             <span>{silence.state} {silence.seconds.toFixed(1)}秒</span>
-          </div>
+          </div>}
           <div className="toolbar">
             <div className="mic"><Mic />
               <div className="meter" role="meter" aria-label="マイク入力レベル" aria-valuenow={volume}
-                aria-valuemin={0} aria-valuemax={100} title={`マイク使用中 ${volume} / 100`}>
+                aria-valuemin={0} aria-valuemax={100} title={suspended ? 'マイク停止中' : `マイク使用中 ${volume} / 100`}>
                 <div style={{ width: volume + '%' }} />
               </div>
             </div>
             {toggle}
+            <button className="pause-control" disabled={requesting}
+              onClick={suspended ? startMicrophone : stopMicrophone}>
+              <span aria-hidden="true">{suspended ? '▶' : 'Ⅱ'}</span>
+              {suspended ? '再開' : '一時停止'}
+            </button>
             <button className="end" onClick={stop}>終了</button>
           </div>
         </main>
