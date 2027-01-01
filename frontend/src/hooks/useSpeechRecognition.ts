@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const options = { langs: ['ja-JP'], processLocally: true }
 
@@ -102,17 +102,19 @@ const messages: Record<string, string> = {
   'language-not-supported': '日本語パックを確認してページを再読み込みしてください。',
 }
 
-export function useSpeechRecognition() {
+export function useSpeechRecognition(suspended: boolean) {
+  // 再開した認識エンジンの結果には、それまでの表示分を一度だけ付ける。
+  const displayed = useRef('')
   const [status, setStatus] = useState('準備中')
   const [confirmed, setConfirmed] = useState('')
   const [interim, setInterim] = useState('')
 
   useEffect(() => {
-    if (!Recognition) return
+    if (!Recognition || suspended) return
     const Engine = Recognition
     let current: LocalRecognition | undefined
     let restart: number
-    let previous = ''
+    let previous = displayed.current
     let quickEnds = 0
 
     function start() {
@@ -138,6 +140,7 @@ export function useSpeechRecognition() {
             if (result.isFinal) finalText += result[0].transcript
             else pending += result[0].transcript
           }
+          displayed.current = previous + finalText + pending
           setConfirmed(previous + finalText)
           setInterim(pending)
         }
@@ -147,6 +150,7 @@ export function useSpeechRecognition() {
           setStatus(messages[error] ?? '認識できませんでした。停止して再度開始してください。')
         }
         engine.onend = () => {
+          displayed.current = previous + finalText
           setInterim('')
           if (failed) return
           previous += finalText
@@ -174,7 +178,7 @@ export function useSpeechRecognition() {
         current.abort()
       }
     }
-  }, [])
+  }, [suspended])
 
   return { status, confirmed, interim }
 }

@@ -1,30 +1,29 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
-export function usePracticeTimer(active: boolean) {
+export function usePracticeTimer(started: boolean, suspended: boolean) {
   const start = useRef<number | null>(null)
+  const accumulated = useRef(0)
   const [seconds, setSeconds] = useState(0)
 
+  const elapsedMs = useCallback(() => {
+    const current = start.current === null ? 0 : performance.now() - start.current
+    return accumulated.current + current
+  }, [])
+
   useLayoutEffect(() => {
-    // 更新が遅れても、開始時刻との差から実際の経過秒数を求める。
     function update() {
-      if (start.current !== null) {
-        setSeconds(Math.floor((performance.now() - start.current) / 1000))
-      }
+      setSeconds(Math.floor(elapsedMs() / 1000))
     }
 
-    if (!active) {
-      update()
-      start.current = null
-      return
-    }
-
-    start.current = performance.now()
+    // 計測した区間だけをミリ秒で足し、一時停止ごとの端数も残す。
+    accumulated.current = started ? elapsedMs() : 0
+    start.current = started && !suspended ? performance.now() : null
     update()
+    if (start.current === null) return
     const timer = window.setInterval(update, 250)
     return () => window.clearInterval(timer)
-  }, [active])
+  }, [started, suspended, elapsedMs])
 
-  const elapsedMs = useCallback(() => start.current === null ? 0 : performance.now() - start.current, [])
   return { seconds, elapsedMs }
 }
 
